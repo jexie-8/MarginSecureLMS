@@ -2,7 +2,7 @@
 
 **Reference standard:** OWASP Application Security Verification Standard (ASVS) 5.0, organised by its chapters.
 **Target level:** Level 1 for every chapter, with Level 2 items noted where the app already meets them.
-**Date of assessment:** 2026-11-23 against the code. **Updated 2026-11-25** against the running local Docker deployment (`deploy/local/`: Cloudflare quick tunnel -> ModSecurity/OWASP CRS firewall -> app -> PostgreSQL) and the OWASP WSTG retest (`docs/security-testing/vulnerability-log.md`). AWS (`copilot/`) is no longer the deployment target; its files remain in the repository for reference.
+**Date of assessment:** 2026-11-23 against the code. **Updated 2026-11-25** against the running local Docker deployment (`deploy/local/`: Cloudflare quick tunnel -> ModSecurity/OWASP CRS firewall -> app -> PostgreSQL) and the OWASP WSTG retest (`docs/security-testing/vulnerability-log.md`). **Updated 2026-12-03:** dependency routine live on GitHub, personal-data inventory written (`docs/data-inventory.md`), risk register re-scored in the report; no partly met items remain. AWS (`copilot/`) is no longer the deployment target; its files remain in the repository for reference.
 
 This checklist is organised by ASVS chapter rather than by individual requirement number, so each row can be checked against the official document and the evidence file. It records what the code does today, including gaps. It is a design and code assessment, not a certification: the "Verified by test" column says whether an automated test covers the control.
 
@@ -12,8 +12,8 @@ This checklist is organised by ASVS chapter rather than by individual requiremen
 
 | Status | Count |
 |---|---|
-| ✅ Met | 93 |
-| 🟡 Partly met | 3 |
+| ✅ Met | 96 |
+| 🟡 Partly met | 0 |
 | ❌ Not met | 0 |
 | ⏳ Depends on deployment | 0 |
 | ➖ Not applicable | 3 |
@@ -155,8 +155,8 @@ This checklist is organised by ASVS chapter rather than by individual requiremen
 | Control | Status | Evidence | Verified by test |
 |---|---|---|---|
 | Debug mode off in production | ✅ | `APP_DEBUG=false` in `.env.production.example` | No |
-| Dependencies free of known vulnerabilities | ✅ | `composer audit` clean on 2026-11-23 | n/a |
-| Dependencies kept current by a routine | 🟡 | Laravel framework and Sanctum updated 2026-11-23. Dependabot and a CI workflow (tests plus weekly `composer audit`) are written in `.github/` but only run once pushed to GitHub | n/a |
+| Dependencies free of known vulnerabilities | ✅ | `composer audit` clean on 2026-12-03, after the weekly CI audit reported five Symfony advisories (V-15), fixed by updating to Laravel 13.44.1 / Symfony 8.2.0 | Yes (CI `composer audit` on every push and weekly) |
+| Dependencies kept current by a routine | ✅ | Dependabot (`.github/dependabot.yml`: Composer, pub, Docker, GitHub Actions, weekly) and the CI workflow (backend tests, `composer audit`, `flutter analyze`, `flutter test` on every push, every pull request and weekly) run on GitHub. Dependabot opened and CI checked the `web` 1.1.2 and Laravel 13.44.1 updates (PRs 10 and 11); the weekly run of 2026-11-30 caught V-15. `web` is held at 1.1.1 because 1.1.2 needs a newer Flutter than the pinned 3.44.7 (ignore rule in `dependabot.yml`) | Yes (GitHub Actions run on 2026-12-03: all jobs pass) |
 | Separate database accounts for runtime and migrations | ✅ | `deploy/local/db-init.sh`: `margin_owner` (owns tables, migrations only), `margin_runtime` (the app: not superuser, `NOBYPASSRLS`, SELECT/INSERT/UPDATE/DELETE via `margin_app`), `postgres` (seeding only). Observed: `margin_runtime` sees 0 submissions without a user context and only the student's own rows with one; FORCE RLS on `submissions`, `grades`, `grade_revisions` | Yes (`db_checks.txt`, `RowLevelSecurityTest`) |
 | Web application firewall in front of the app | ✅ | ModSecurity v3 + OWASP CRS 4.30 (`owasp/modsecurity-crs`, paranoia 1, blocking, anomaly threshold 5). Blocks SQL injection, XSS, Log4Shell, traversal and scanner user agents; no false positives on names with apostrophes, brackets or `&` after V-07 | Yes (`deploy_smoke.py`, WSTG WAF checks) |
 | Third-party container images pinned | ✅ | `cloudflared:2026.11.1`, `modsecurity-crs:4.30.0-nginx-202611190211`, `alpine/openssl:3.5.9`, `postgres:17.12-alpine3.24`; app image built from `composer:2.11.3` and `php:8.4.28-fpm-bookworm`; CI uses `postgres:17.12` (exact versions since 2026-11-27, updated through Dependabot) | n/a |
@@ -169,7 +169,7 @@ This checklist is organised by ASVS chapter rather than by individual requiremen
 |---|---|---|---|
 | API returns only the fields a client needs | ✅ | Resource classes in `app/Http/Resources/Api` | No |
 | Sensitive responses not cached | ✅ | `Cache-Control: no-store` | Yes |
-| Personal data kept to what the LMS needs | 🟡 | Reviewed informally; no data inventory yet | No |
+| Personal data kept to what the LMS needs | ✅ | `docs/data-inventory.md` (2026-12-03, from the live schema): every personal field with its purpose, who can see it, retention and protection, plus the three outside recipients (Cloudflare, Resend, the breached-password range API). Nothing beyond course and account data is collected. Expired reset tokens and failed queue jobs are now deleted daily (`auth:clear-resets`, `queue:prune-failed`). Residual: account and academic data have no automatic end date | Owner review |
 | Users told how their data is handled (privacy notice) | ✅ | Public `GET /api/v1/privacy-notice`; shown on the login page and in Settings (`PrivacyController`, `privacy_pages.dart`) | Yes (`PrivacyFeaturesTest`, `privacy_dialogs_test.dart`) |
 | Users can obtain a copy of their own data | ✅ | `POST /api/v1/profile/export`: password-confirmed, rate-limited, own data only, audited | Yes (`PrivacyFeaturesTest`) |
 | Data encrypted at rest in the database | ✅ | The database volume lives in Docker Desktop's WSL2 disk image on drive C:, which is BitLocker-encrypted (checked 2026-11-25: `System.Volume.BitLockerProtection` = 1, on). There is no tablespace or column encryption beyond the secrets in V11 (`mfa_secret`, recovery codes, sessions). Residual risk: full-disk encryption protects a powered-off or stolen disk, not a running PC; anyone with administrator access to the running machine can read the volume | Owner check (Windows volume property) |
@@ -180,9 +180,9 @@ This checklist is organised by ASVS chapter rather than by individual requiremen
 | Control | Status | Evidence | Verified by test |
 |---|---|---|---|
 | Dependency versions pinned | ✅ | `composer.lock`, `pubspec.lock` | n/a |
-| Automated tests for security rules | ✅ | 129 backend tests (584 assertions) covering authentication, authorisation, sessions, RLS and the WSTG fixes; run with `php artisan test -c phpunit.margin.xml` | Yes |
-| Security testing with findings tracked to a fix and a retest | ✅ | OWASP WSTG run (188 checks: 175 pass, 0 fail, 13 info on retest); 8 findings in `docs/security-testing/vulnerability-log.md`, all fixed and retested (V-01 to V-06 with regression tests) | Yes |
-| Documented threat model and risk register | 🟡 | Exists in the report; being re-scored from the vulnerability log and the local-deployment residual risks | n/a |
+| Automated tests for security rules | ✅ | 169 backend tests (822 assertions) covering authentication, authorisation, sessions, RLS and the WSTG fixes; run with `php artisan test -c phpunit.margin.xml` | Yes |
+| Security testing with findings tracked to a fix and a retest | ✅ | OWASP WSTG run (194 checks: 181 pass, 0 fail, 13 info on the 2026-11-27 retest); 15 findings in `docs/security-testing/vulnerability-log.md`, all fixed and retested (V-01 to V-06 and V-09 to V-14 with regression tests) | Yes |
+| Documented threat model and risk register | ✅ | Report section 5.4: data flow diagram (Figure 3), risk register R1 to R19 scored before and after controls and re-scored from the WSTG retests and the local-deployment residual risks, likelihood-impact matrix (Figure 4) | n/a |
 
 ## V16 Security Logging and Error Handling
 
@@ -202,9 +202,9 @@ This checklist is organised by ASVS chapter rather than by individual requiremen
 |---|---|---|---|
 | WebRTC | ➖ | Not used | n/a |
 
-## Gaps to close (updated 2026-11-25)
+## Gaps to close (updated 2026-12-03)
 
-1. **Turn on the dependency routine** (V13): push `.github/` to GitHub.
+None open. Closed on 2026-12-03: the dependency routine runs on GitHub (V13), the personal-data inventory (V14) and the re-scored risk register (V15).
 
 Closed on 2026-11-25: live HTTPS check over the tunnel URL (V12), archive inspection for ZIP uploads (V5), and MFA for all roles (V6: TOTP is now available to students, lecturers and teaching assistants as well as administrators, on web and mobile).
 

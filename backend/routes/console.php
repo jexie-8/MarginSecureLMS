@@ -25,3 +25,8 @@ Artisan::command('audit:prune', function (): void {
 
 Schedule::command('audit:prune')->dailyAt('03:30')->withoutOverlapping();
 Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('03:45')->withoutOverlapping();
+// Storage limitation (docs/data-inventory.md): expired reset tokens are useless
+// but still tie an email address to a request time, and failed queue jobs keep
+// the notification payload. Neither is needed once it has expired or been looked at.
+Schedule::command('auth:clear-resets')->dailyAt('04:00')->withoutOverlapping();
+Schedule::command('queue:prune-failed --hours=720')->dailyAt('04:15')->withoutOverlapping();
