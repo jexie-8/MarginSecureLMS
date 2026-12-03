@@ -210,7 +210,7 @@ class _LearningToolPageState extends State<LearningToolPage> {
             ],
           ),
         if (widget.section == 'materials' &&
-            !context.read<SessionController>().user!.isStudent)
+            context.read<SessionController>().user!.isInstructor)
           Align(
             alignment: Alignment.centerRight,
             child: ElevatedButton.icon(
@@ -983,13 +983,19 @@ class _DataToolsState extends State<_DataTools> {
   int? courseId;
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) {
+    final user = context.watch<SessionController>().user!;
+    return _body(context, user);
+  }
+
+  Widget _body(BuildContext context, AppUser user) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const PageHeader(
-        title: 'Import and export',
-        description:
-            'Bulk-load validated university data and export course grades.',
+      PageHeader(
+        title: user.isInstructor ? 'Export grades' : 'Import and export',
+        description: user.isInstructor
+            ? 'Download the grades of a course you teach as a CSV file.'
+            : 'Bulk-load validated accounts and enrolments within your scope.',
       ),
       Card(
         child: Padding(
@@ -998,41 +1004,50 @@ class _DataToolsState extends State<_DataTools> {
             spacing: 12,
             runSpacing: 12,
             children: [
-              ElevatedButton.icon(
-                onPressed: () => widget.onImport('users'),
-                icon: const Icon(Icons.person_add_alt),
-                label: const Text('Import users CSV'),
-              ),
-              ElevatedButton.icon(
-                onPressed: () => widget.onImport('enrollments'),
-                icon: const Icon(Icons.how_to_reg),
-                label: const Text('Import enrollments CSV'),
-              ),
-              SizedBox(
-                width: 360,
-                child: _CourseSelector(
-                  label: 'Course to export',
-                  onSelected: (value) => setState(() => courseId = value),
+              // Account imports: administrators. Enrolment imports: university
+              // and department administrators. Grade exports: the course's
+              // lecturers and TAs (grades are academic records).
+              if (user.isAdministrator)
+                ElevatedButton.icon(
+                  onPressed: () => widget.onImport('users'),
+                  icon: const Icon(Icons.person_add_alt),
+                  label: const Text('Import users CSV'),
                 ),
-              ),
-              OutlinedButton.icon(
-                onPressed: courseId == null
-                    ? null
-                    : () => _download(
-                        context,
-                        '${AppConfig.apiPrefix}/courses/$courseId/grades.csv',
-                      ),
-                icon: const Icon(Icons.download_outlined),
-                label: const Text('Export grades CSV'),
-              ),
+              if (user.isUniversityAdmin || user.isDepartmentAdmin)
+                ElevatedButton.icon(
+                  onPressed: () => widget.onImport('enrollments'),
+                  icon: const Icon(Icons.how_to_reg),
+                  label: const Text('Import enrollments CSV'),
+                ),
+              if (user.isInstructor) ...[
+                SizedBox(
+                  width: 360,
+                  child: _CourseSelector(
+                    label: 'Course to export',
+                    onSelected: (value) => setState(() => courseId = value),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: courseId == null
+                      ? null
+                      : () => _download(
+                          context,
+                          '${AppConfig.apiPrefix}/courses/$courseId/grades.csv',
+                        ),
+                  icon: const Icon(Icons.download_outlined),
+                  label: const Text('Export grades CSV'),
+                ),
+              ],
             ],
           ),
         ),
       ),
-      const SizedBox(height: 12),
-      const Text(
-        'User CSV: name,email,role,password,university_id,department_id\nEnrollment CSV: student_email,course_code',
-      ),
+      if (user.isAdministrator) ...[
+        const SizedBox(height: 12),
+        const Text(
+          'User CSV: name,email,role,password,university_id,department_id\nEnrollment CSV: student_email,course_code',
+        ),
+      ],
     ],
   );
 }
@@ -1095,7 +1110,7 @@ class _AnnouncementDialog extends StatefulWidget {
 }
 
 class _AnnouncementDialogState extends State<_AnnouncementDialog> {
-  int? courseId;
+  Map<String, dynamic>? target;
   final title = TextEditingController();
   final body = TextEditingController();
   @override
@@ -1113,9 +1128,7 @@ class _AnnouncementDialogState extends State<_AnnouncementDialog> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _CourseSelector(
-            onSelected: (value) => setState(() => courseId = value),
-          ),
+          _AudiencePicker(onChanged: (value) => setState(() => target = value)),
           const SizedBox(height: 12),
           TextField(
             controller: title,
@@ -1140,12 +1153,12 @@ class _AnnouncementDialogState extends State<_AnnouncementDialog> {
       ),
       ElevatedButton(
         onPressed:
-            courseId == null ||
+            target == null ||
                 title.text.trim().isEmpty ||
                 body.text.trim().isEmpty
             ? null
             : () => Navigator.pop(context, {
-                'course_id': courseId,
+                ...target!,
                 'title': title.text.trim(),
                 'body': body.text.trim(),
                 'published': true,
@@ -1163,7 +1176,7 @@ class _CalendarDialog extends StatefulWidget {
 }
 
 class _CalendarDialogState extends State<_CalendarDialog> {
-  int? courseId;
+  Map<String, dynamic>? target;
   final title = TextEditingController();
   final starts = TextEditingController();
   @override
@@ -1181,9 +1194,7 @@ class _CalendarDialogState extends State<_CalendarDialog> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _CourseSelector(
-            onSelected: (value) => setState(() => courseId = value),
-          ),
+          _AudiencePicker(onChanged: (value) => setState(() => target = value)),
           const SizedBox(height: 12),
           TextField(
             controller: title,
@@ -1209,17 +1220,19 @@ class _CalendarDialogState extends State<_CalendarDialog> {
       ),
       ElevatedButton(
         onPressed:
-            courseId == null ||
+            target == null ||
                 title.text.trim().isEmpty ||
                 DateTime.tryParse(starts.text) == null
             ? null
             : () => Navigator.pop(context, {
-                'course_id': courseId,
+                ...target!,
                 'title': title.text.trim(),
                 'starts_at': DateTime.parse(
                   starts.text,
                 ).toUtc().toIso8601String(),
-                'visibility': 'course',
+                'visibility': target!.containsKey('course_id')
+                    ? 'course'
+                    : 'university',
               }),
         child: const Text('Create'),
       ),
@@ -1562,3 +1575,111 @@ List<Map<String, dynamic>> _list(dynamic value) => value is List
           .map((row) => Map<String, dynamic>.from(row))
           .toList()
     : const [];
+
+/// Where an announcement or calendar event is published. Course staff and
+/// department administrators pick one of their courses; university
+/// administrators may also publish to their whole university; platform
+/// administrators publish to one university or to the whole platform.
+class _AudiencePicker extends StatefulWidget {
+  const _AudiencePicker({required this.onChanged});
+
+  /// Receives the request fields for the chosen audience, or null while the
+  /// choice is incomplete.
+  final ValueChanged<Map<String, dynamic>?> onChanged;
+
+  @override
+  State<_AudiencePicker> createState() => _AudiencePickerState();
+}
+
+class _AudiencePickerState extends State<_AudiencePicker> {
+  String scope = 'course';
+  List<DropdownMenuEntry<int>> universities = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    final user = context.read<SessionController>().user!;
+    if (user.isPlatformAdmin) {
+      scope = 'platform';
+      WidgetsBinding.instance.addPostFrameCallback((_) => _emit(null));
+      unawaited(_loadUniversities());
+    }
+  }
+
+  Future<void> _loadUniversities() async {
+    try {
+      final payload = await context.read<ApiClient>().get(
+        '${AppConfig.apiPrefix}/universities',
+        query: {'per_page': 100},
+      );
+      universities = _rows(payload)
+          .map(
+            (row) => DropdownMenuEntry(
+              value: (row['id'] as num).toInt(),
+              label: row['name']?.toString() ?? 'University',
+            ),
+          )
+          .toList();
+    } on AppException {
+      universities = const [];
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _emit(int? id) {
+    final user = context.read<SessionController>().user!;
+    switch (scope) {
+      case 'platform':
+        widget.onChanged(<String, dynamic>{});
+      case 'university':
+        widget.onChanged(
+          user.isPlatformAdmin
+              ? (id == null ? null : {'university_id': id})
+              : <String, dynamic>{},
+        );
+      default:
+        widget.onChanged(id == null ? null : {'course_id': id});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = context.watch<SessionController>().user!;
+    final choices = user.isPlatformAdmin
+        ? const [
+            ButtonSegment(value: 'platform', label: Text('Whole platform')),
+            ButtonSegment(value: 'university', label: Text('One university')),
+          ]
+        : user.isUniversityAdmin
+        ? const [
+            ButtonSegment(value: 'course', label: Text('A course')),
+            ButtonSegment(value: 'university', label: Text('My university')),
+          ]
+        : const <ButtonSegment<String>>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (choices.isNotEmpty) ...[
+          SegmentedButton<String>(
+            segments: choices,
+            selected: {scope},
+            onSelectionChanged: (value) {
+              setState(() => scope = value.first);
+              _emit(null);
+            },
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (scope == 'course')
+          _CourseSelector(onSelected: _emit)
+        else if (scope == 'university' && user.isPlatformAdmin)
+          DropdownMenu<int>(
+            label: const Text('University'),
+            expandedInsets: EdgeInsets.zero,
+            dropdownMenuEntries: universities,
+            onSelected: _emit,
+          ),
+      ],
+    );
+  }
+}

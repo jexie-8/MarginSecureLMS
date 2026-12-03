@@ -97,7 +97,7 @@ services:
       - db-ca:/ca
 
   db:
-    image: postgres:17-alpine
+    image: postgres:17.12-alpine3.24
     restart: unless-stopped
     depends_on:
       certs:

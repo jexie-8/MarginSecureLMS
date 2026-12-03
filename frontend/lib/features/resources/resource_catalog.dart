@@ -66,13 +66,25 @@ abstract final class ResourceCatalog {
     description: 'Browse available course information.',
     endpoint: 'courses',
     icon: Icons.menu_book_outlined,
-    columns: {'code': 'Code', 'name': 'Course', 'description': 'Description'},
+    columns: {
+      'code': 'Code',
+      'name': 'Course',
+      'department_id': 'Department',
+      'description': 'Description',
+    },
     fields: [
       ResourceField(
         'university_id',
         'University',
         kind: FieldKind.relation,
         relationEndpoint: 'universities',
+      ),
+      ResourceField(
+        'department_id',
+        'Department',
+        kind: FieldKind.relation,
+        relationEndpoint: 'departments',
+        required: false,
       ),
       ResourceField('name', 'Course name'),
       ResourceField('code', 'Course code'),
@@ -356,6 +368,7 @@ abstract final class ResourceCatalog {
       'auditable_id': 'Resource ID',
       'ip_address': 'IP address',
       'created_at': 'Time',
+      'held': 'Kept past retention',
     },
     primaryLabel: 'event',
   );

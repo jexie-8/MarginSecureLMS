@@ -20,12 +20,9 @@ class AssignmentController extends Controller
         $query = Assignment::query()->with('course')->latest('created_at')->orderByDesc('id');
         $request->validate(['course_id' => ['nullable', 'integer', 'between:1,2147483647']]);
         $request->whenFilled('course_id', fn (int $courseId) => $query->where('course_id', $courseId));
+        $query->whereHas('course', fn ($q) => $q->contentVisibleTo($actor));
         if ($actor->role === 'student') {
-            $query->whereNotNull('published_at')->whereHas('course.enrollments', fn ($q) => $q->where('student_id', $actor->id)->where('status', 'active'));
-        } elseif (in_array($actor->role, ['lecturer', 'teaching_assistant'], true)) {
-            $query->whereHas('course.staffAssignments', fn ($q) => $q->where('user_id', $actor->id));
-        } elseif (! $actor->isPlatformAdmin()) {
-            $query->whereHas('course', fn ($q) => $q->where('university_id', $actor->university_id));
+            $query->whereNotNull('published_at');
         }
 
         return AssignmentResource::collection($query->paginate($this->perPage($request)));

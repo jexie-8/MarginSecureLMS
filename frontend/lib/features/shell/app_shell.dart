@@ -7,6 +7,7 @@ import '../../shared/app_widgets.dart';
 import '../dashboard/dashboard_page.dart';
 import '../resources/resource_page.dart';
 import '../settings/settings_pages.dart';
+import '../settings/system_settings_page.dart';
 import '../learning/learning_pages.dart';
 
 class _Destination {
@@ -26,97 +27,149 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   bool _collapsed = false;
 
+  /// Navigation per role, following the role-permission matrix in the design
+  /// document. The API enforces the same rules; this only hides what a role
+  /// cannot use.
   List<_Destination> _destinations(String role) {
-    if (role == 'platform_admin' ||
-        role == 'university_admin' ||
+    const dashboard = _Destination(
+      'dashboard',
+      'Dashboard',
+      Icons.dashboard_outlined,
+    );
+    const users = _Destination('users', 'Users', Icons.people_outline);
+    const structure = _Destination(
+      'academic-structure',
+      'Academic structure',
+      Icons.account_balance_outlined,
+    );
+    const courses = _Destination(
+      'courses',
+      'Courses',
+      Icons.menu_book_outlined,
+    );
+    const enrollments = _Destination(
+      'enrollments',
+      'Enrollments',
+      Icons.how_to_reg_outlined,
+    );
+    const courseStaff = _Destination(
+      'course-staff',
+      'Course staff',
+      Icons.group_work_outlined,
+    );
+    const materials = _Destination(
+      'materials',
+      'Materials',
+      Icons.folder_outlined,
+    );
+    const announcements = _Destination(
+      'announcements',
+      'Announcements',
+      Icons.campaign_outlined,
+    );
+    const calendar = _Destination(
+      'calendar',
+      'Calendar',
+      Icons.calendar_month_outlined,
+    );
+    const notifications = _Destination(
+      'notifications',
+      'Notifications',
+      Icons.notifications_outlined,
+    );
+    const search = _Destination('search', 'Search', Icons.search);
+    const dataTools = _Destination(
+      'data-tools',
+      'Import / export',
+      Icons.swap_vert_circle_outlined,
+    );
+    const settings = _Destination(
+      'settings',
+      'Settings',
+      Icons.settings_outlined,
+    );
+
+    if (role == 'platform_admin') {
+      // Accounts, institutions, system settings and the security audit log;
+      // no access to course content, enrolments or academic records.
+      return const [
+        dashboard,
+        users,
+        structure,
+        _Destination('audit-logs', 'Audit logs', Icons.shield_outlined),
+        _Destination('system-settings', 'System settings', Icons.tune_outlined),
+        announcements,
+        calendar,
+        notifications,
+        dataTools,
+        settings,
+      ];
+    }
+    if (role == 'university_admin' ||
         role == 'administrator' ||
         role == 'admin') {
       return const [
-        _Destination('dashboard', 'Dashboard', Icons.dashboard_outlined),
-        _Destination('users', 'Users', Icons.people_outline),
-        _Destination(
-          'academic-structure',
-          'Academic structure',
-          Icons.account_balance_outlined,
-        ),
-        _Destination('enrollments', 'Enrollments', Icons.how_to_reg_outlined),
-        _Destination('course-staff', 'Course staff', Icons.group_work_outlined),
-        _Destination('audit-logs', 'Audit logs', Icons.shield_outlined),
-        _Destination('announcements', 'Announcements', Icons.campaign_outlined),
-        _Destination('calendar', 'Calendar', Icons.calendar_month_outlined),
-        _Destination(
-          'notifications',
-          'Notifications',
-          Icons.notifications_outlined,
-        ),
-        _Destination('search', 'Search', Icons.search),
-        _Destination(
-          'data-tools',
-          'Import / export',
-          Icons.swap_vert_circle_outlined,
-        ),
-        _Destination('settings', 'Settings', Icons.settings_outlined),
+        dashboard,
+        users,
+        structure,
+        enrollments,
+        courseStaff,
+        materials,
+        announcements,
+        calendar,
+        notifications,
+        search,
+        dataTools,
+        settings,
       ];
     }
     if (role == 'department_admin') {
       return const [
-        _Destination('dashboard', 'Dashboard', Icons.dashboard_outlined),
-        _Destination('users', 'Users', Icons.people_outline),
-        _Destination('enrollments', 'Enrollments', Icons.how_to_reg_outlined),
-        _Destination('announcements', 'Announcements', Icons.campaign_outlined),
-        _Destination('calendar', 'Calendar', Icons.calendar_month_outlined),
-        _Destination(
-          'notifications',
-          'Notifications',
-          Icons.notifications_outlined,
-        ),
-        _Destination('search', 'Search', Icons.search),
-        _Destination(
-          'data-tools',
-          'Import / export',
-          Icons.swap_vert_circle_outlined,
-        ),
-        _Destination('settings', 'Settings', Icons.settings_outlined),
+        dashboard,
+        users,
+        courses,
+        enrollments,
+        courseStaff,
+        materials,
+        announcements,
+        calendar,
+        notifications,
+        search,
+        dataTools,
+        settings,
       ];
     }
     if (role == 'instructor' ||
         role == 'lecturer' ||
         role == 'teaching_assistant') {
       return const [
-        _Destination('dashboard', 'Dashboard', Icons.dashboard_outlined),
-        _Destination('courses', 'Courses', Icons.menu_book_outlined),
+        dashboard,
+        courses,
         _Destination('assignments', 'Assignments', Icons.assignment_outlined),
         _Destination('submissions', 'Submissions', Icons.inventory_2_outlined),
         _Destination('grading', 'Grading', Icons.rate_review_outlined),
-        _Destination('materials', 'Materials', Icons.folder_outlined),
-        _Destination('announcements', 'Announcements', Icons.campaign_outlined),
+        materials,
+        announcements,
         _Destination('attendance', 'Attendance', Icons.fact_check_outlined),
-        _Destination('calendar', 'Calendar', Icons.calendar_month_outlined),
-        _Destination(
-          'notifications',
-          'Notifications',
-          Icons.notifications_outlined,
-        ),
-        _Destination('search', 'Search', Icons.search),
-        _Destination('settings', 'Settings', Icons.settings_outlined),
+        calendar,
+        notifications,
+        search,
+        _Destination('data-tools', 'Export grades', Icons.download_outlined),
+        settings,
       ];
     }
     return const [
-      _Destination('dashboard', 'Dashboard', Icons.dashboard_outlined),
+      dashboard,
       _Destination('courses', 'My courses', Icons.menu_book_outlined),
       _Destination('assignments', 'Assignments', Icons.assignment_outlined),
       _Destination('grades', 'Grades', Icons.bar_chart_outlined),
-      _Destination('materials', 'Materials', Icons.folder_outlined),
-      _Destination('announcements', 'Announcements', Icons.campaign_outlined),
+      materials,
+      announcements,
       _Destination('attendance', 'Attendance', Icons.fact_check_outlined),
-      _Destination('calendar', 'Calendar', Icons.calendar_month_outlined),
-      _Destination(
-        'notifications',
-        'Notifications',
-        Icons.notifications_outlined,
-      ),
-      _Destination('search', 'Search', Icons.search),
-      _Destination('settings', 'Settings', Icons.settings_outlined),
+      calendar,
+      notifications,
+      search,
+      settings,
     ];
   }
 
@@ -143,6 +196,8 @@ class _AppShellState extends State<AppShell> {
         ? const AcademicStructurePage()
         : requestedSection == 'settings'
         ? const ProfilePage()
+        : requestedSection == 'system-settings'
+        ? const SystemSettingsPage()
         : const [
             'materials',
             'announcements',

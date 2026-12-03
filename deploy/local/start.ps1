@@ -119,6 +119,8 @@ if ($RebuildWeb -or -not (Test-Path $webIndex)) {
   Write-Host 'Building the web app ...'
   & (Join-Path $PSScriptRoot '..\..\frontend\scripts\build_web.ps1')
   if ($LASTEXITCODE -ne 0) { throw 'Web build failed.' }
+  # build_web.ps1 changes to frontend/; docker compose needs this folder.
+  Set-Location $PSScriptRoot
 }
 
 # ---- Database and migrations -----------------------------------------------------
@@ -142,13 +144,21 @@ if ($LocalOnly) {
   $env:TUNNEL_SCHEME = 'http'
 } else {
   Write-Host 'Starting the tunnel ...'
+  # A stopped tunnel gets a NEW address when it starts, but its old log lines
+  # (with the old, dead address) are still there. Read only lines written after
+  # this start; if the tunnel was already running, its current address is the
+  # last one in the whole log.
+  $wasRunning = [bool](& docker compose ps --status running -q tunnel 2>$null)
+  $logSince = (Get-Date).ToUniversalTime().AddSeconds(-2).ToString('yyyy-MM-ddTHH:mm:ssZ')
   Invoke-Compose up -d tunnel
 }
 for ($i = 0; $i -lt 40 -and -not $hostName; $i++) {
   Start-Sleep -Seconds 2
   $previous = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
-  $log = (& docker compose logs tunnel --no-color 2>&1) -join "`n"
+  $logArgs = @('compose', 'logs', 'tunnel', '--no-color')
+  if (-not $wasRunning) { $logArgs += @('--since', $logSince) }
+  $log = (& docker @logArgs 2>&1) -join "`n"
   $ErrorActionPreference = $previous
   $found = [regex]::Matches($log, 'https://([a-z0-9-]+\.trycloudflare\.com)')
   if ($found.Count -gt 0) { $hostName = $found[$found.Count - 1].Groups[1].Value }

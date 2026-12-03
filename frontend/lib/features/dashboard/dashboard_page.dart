@@ -27,9 +27,11 @@ class _DashboardPageState extends State<DashboardPage> {
   Future<_DashboardData> _load() async {
     final user = context.read<SessionController>().user!;
     final api = context.read<ApiClient>();
-    final endpoints = user.isPlatformAdmin || user.isUniversityAdmin
-        ? ['users', 'courses', 'enrollments', 'audit-logs']
-        : user.isDepartmentAdmin
+    // Only platform administrators read the security audit log, and they do
+    // not manage enrolments (role-permission matrix).
+    final endpoints = user.isPlatformAdmin
+        ? ['users', 'courses', 'universities', 'audit-logs']
+        : user.isUniversityAdmin || user.isDepartmentAdmin
         ? ['users', 'courses', 'enrollments']
         : user.isInstructor
         ? ['courses', 'assignments', 'submissions']
@@ -101,7 +103,7 @@ class _DashboardPageState extends State<DashboardPage> {
             const SizedBox(height: 18),
             _RecentCard(
               title: user.isAdministrator
-                  ? user.isPlatformAdmin || user.isUniversityAdmin
+                  ? user.isPlatformAdmin
                         ? 'Recent audit activity'
                         : 'Recent enrollments'
                   : user.isInstructor
@@ -109,7 +111,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   : 'Upcoming assignments',
               items: data.items(
                 user.isAdministrator
-                    ? user.isPlatformAdmin || user.isUniversityAdmin
+                    ? user.isPlatformAdmin
                           ? 'audit-logs'
                           : 'enrollments'
                     : user.isInstructor
@@ -118,7 +120,7 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
               onViewAll: () => context.go(
                 '/app/${user.isAdministrator
-                    ? user.isPlatformAdmin || user.isUniversityAdmin
+                    ? user.isPlatformAdmin
                           ? 'audit-logs'
                           : 'enrollments'
                     : user.isInstructor
@@ -157,18 +159,26 @@ class _DashboardPageState extends State<DashboardPage> {
           icon: Icons.menu_book_outlined,
           note: 'Academic catalog',
         ),
-        StatCard(
-          label: 'Enrollments',
-          value: data.total('enrollments'),
-          icon: Icons.how_to_reg_outlined,
-          note: 'Student placements',
-        ),
-        StatCard(
-          label: 'Recent events',
-          value: data.items('audit-logs').length.toString(),
-          icon: Icons.shield_outlined,
-          note: 'Latest audit entries',
-        ),
+        if (role == 'platform_admin') ...[
+          StatCard(
+            label: 'Universities',
+            value: data.total('universities'),
+            icon: Icons.account_balance_outlined,
+            note: 'Institutions on the platform',
+          ),
+          StatCard(
+            label: 'Recent events',
+            value: data.items('audit-logs').length.toString(),
+            icon: Icons.shield_outlined,
+            note: 'Latest audit entries',
+          ),
+        ] else
+          StatCard(
+            label: 'Enrollments',
+            value: data.total('enrollments'),
+            icon: Icons.how_to_reg_outlined,
+            note: 'Student placements',
+          ),
       ];
     if (instructor)
       return [

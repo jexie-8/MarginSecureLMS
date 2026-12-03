@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\ProfileDataController;
 use App\Http\Controllers\Api\ProgramController;
 use App\Http\Controllers\Api\SessionManagementController;
 use App\Http\Controllers\Api\SubmissionController;
+use App\Http\Controllers\Api\SystemSettingsController;
 use App\Http\Controllers\Api\UniversityController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Middleware\BindSessionToClient;
@@ -56,6 +57,10 @@ Route::prefix('v1')->name('margin.')->group(function (): void {
         Route::get('/sessions', [SessionManagementController::class, 'index'])->name('sessions.index');
         Route::delete('/sessions/{session}', [SessionManagementController::class, 'destroy'])->name('sessions.destroy');
         Route::get('/audit-logs', [UserController::class, 'auditLogs'])->name('audit_logs.index');
+        Route::post('/audit-logs/{auditLog}/hold', [UserController::class, 'holdAuditLog'])->name('audit_logs.hold');
+        Route::delete('/audit-logs/{auditLog}/hold', [UserController::class, 'releaseAuditLog'])->name('audit_logs.release');
+        Route::get('/system-settings', [SystemSettingsController::class, 'index'])->name('system_settings.index');
+        Route::put('/system-settings', [SystemSettingsController::class, 'update'])->name('system_settings.update');
 
         Route::get('/materials', [LearningToolsController::class, 'materials'])->name('materials.index');
         Route::post('/materials', [LearningToolsController::class, 'storeMaterial'])->name('materials.store');

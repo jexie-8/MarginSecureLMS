@@ -20,6 +20,6 @@ final class PasswordPolicy
     {
         $rule = Password::min(12)->mixedCase()->numbers()->symbols();
 
-        return config('margin.check_breached_passwords', true) ? $rule->uncompromised() : $rule;
+        return \App\Services\SystemSettings::get('check_breached_passwords') ? $rule->uncompromised() : $rule;
     }
 }

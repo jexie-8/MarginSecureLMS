@@ -353,6 +353,28 @@ def authorization():
             detail_ok=f'HTTP {r.status}' + (f', created in own university {own_uni} instead of 2' if r.status == 201 else ''),
             detail_bad=f'HTTP {r.status} {r.text[:100]}', severity='high')
 
+    # Role-permission matrix checks added after the requirements review (V-09 to V-11).
+    r = UA.get(API + '/audit-logs')
+    R.check('WSTG-ATHZ-02', 'Only platform admins read the security audit log (university admin refused)', r.status == 403,
+            detail_bad=f'HTTP {r.status}', severity='high')
+    r = PA.get(API + '/audit-logs')
+    R.check('WSTG-ATHZ-02', 'Platform admin reads the security audit log', r.status == 200, detail_bad=f'HTTP {r.status}', severity='medium')
+    r = PA.post(API + '/courses', {'university_id': 1, 'name': 'x', 'code': 'PA-X1'})
+    R.check('WSTG-ATHZ-02', 'Platform admin does not manage courses', r.status == 403, detail_bad=f'HTTP {r.status}', severity='medium')
+    r = PA.get(API + '/materials')
+    n = len(((r.json() or {}).get('data') or {}).get('data') or []) if r.status == 200 else 0
+    R.check('WSTG-ATHZ-02', 'Platform admin has no access to course materials', r.status == 200 and n == 0,
+            detail_bad=f'HTTP {r.status}, {n} materials', severity='medium')
+    r = DA.put(API + f"/users/{A_USERS['university-admin@margin.test']}", {'role': 'student'})
+    R.check('WSTG-ATHZ-03', 'Department admin cannot demote the university admin', r.status in (403, 404),
+            detail_bad=f'HTTP {r.status}', severity='critical')
+    title = 'WSTG university-only notice'
+    r = UA.post(API + '/announcements', {'title': title, 'body': 'Only for university A.', 'published': True})
+    seen_b = [a.get('title') for a in ((BS.get(API + '/announcements').json() or {}).get('data') or {}).get('data', [])]
+    seen_a = [a.get('title') for a in ((S1.get(API + '/announcements').json() or {}).get('data') or {}).get('data', [])]
+    R.check('WSTG-ATHZ-04', 'University-wide announcement stays in its university', r.status == 201 and title in seen_a and title not in seen_b,
+            detail_bad=f'HTTP {r.status}; seen by A: {title in seen_a}; seen by B: {title in seen_b}', severity='high')
+
     # horizontal / tenant isolation (IDOR)
     b_ids = {'course': B_COURSE, 'assignment': B_ASSIGN}
     for who, cli in [('student B', BS), ('lecturer B', BL)]:
@@ -574,7 +596,8 @@ def input_validation():
         R.check('WSTG-ATHZ-04', 'Anonymous cannot download it', d3.status == 401, detail_bad=f'HTTP {d3.status}', severity='critical')
     # CSV injection on import (formula in name)
     r = UA.request('POST', API + '/imports/users', files={'file': ('u.csv', 'text/csv', b'name,email,role,password\n=cmd|calc!A0,formula@margin.test,student,Gr3at-Passphrase-Here!\n')})
-    export = UA.get(API + f'/courses/{COURSES["SEC101"]}/grades.csv')
+    # Grade exports are for the course's own lecturers and TAs (V-10), not administrators.
+    export = L1.get(API + f'/courses/{COURSES["SEC101"]}/grades.csv')
     R.add('WSTG-INPV-18', 'CSV formula injection (=cmd) in imported names', 'INFO',
           'exported CSV: ' + ('formula cells are prefixed' if "'=cmd" in export.text or '\t=cmd' in export.text else 'check manually if names reach exports'))
 

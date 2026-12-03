@@ -134,7 +134,7 @@ class MobileAuthController extends Controller
 
     private function issueToken(User $user, string $device, Request $request, AuditLogger $audit, string $event): JsonResponse
     {
-        $expiresAt = now()->addHours(max(1, (int) config('margin.mobile_token_hours', 8)));
+        $expiresAt = now()->addHours(max(1, (int) \App\Services\SystemSettings::get('mobile_token_hours')));
         $token = $user->createToken('mobile:'.$device, ['*'], $expiresAt);
 
         $user->forceFill(['last_login_at' => now()])->save();

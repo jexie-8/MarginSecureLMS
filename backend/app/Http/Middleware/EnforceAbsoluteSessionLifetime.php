@@ -26,7 +26,7 @@ class EnforceAbsoluteSessionLifetime
             return $next($request);
         }
 
-        $limit = (int) config('margin.session_absolute_minutes', 720) * 60;
+        $limit = (int) \App\Services\SystemSettings::get('session_absolute_minutes') * 60;
         $started = $request->session()->get('session_started_at');
 
         if ($started === null) {

@@ -21,7 +21,7 @@ class PrivacyController extends Controller
 {
     public function notice(): JsonResponse
     {
-        $retentionMonths = (int) round(((int) config('margin.audit_retention_days', 365)) / 30);
+        $retentionMonths = (int) round(((int) \App\Services\SystemSettings::get('audit_retention_days')) / 30);
 
         return response()->json([
             'updated_at' => config('margin.privacy.updated_at'),

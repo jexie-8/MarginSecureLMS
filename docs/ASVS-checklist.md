@@ -111,12 +111,12 @@ This checklist is organised by ASVS chapter rather than by individual requiremen
 
 | Control | Status | Evidence | Verified by test |
 |---|---|---|---|
-| Access decisions made on the server, never from client data | ✅ | Policies in `app/Policies/*` | Yes |
+| Access decisions made on the server, never from client data | ✅ | Policies in `app/Policies/*`, following the role-permission matrix of the design document (re-checked 2026-11-27, V-10: `Course::contentVisibleTo`, `isTaughtBy`, `isAdministeredBy`) | Yes (`RequirementsAlignmentTest`) |
 | Deny by default | ✅ | Policies return false unless a rule matches; RLS returns nothing without a user context | Yes |
 | Object-level checks (IDOR) on every resource | ✅ | `Gate::authorize` in controllers (36 call sites) plus RLS on grades and submissions; the RLS context is set before route-model binding (V-02) | Yes (WSTG-ATHZ-04 cross-tenant and same-course sweep, `SecurityTestingFixesTest`) |
-| University / tenant isolation | ✅ | University checks in policies; RLS functions compare university IDs | Yes |
+| University / tenant isolation | ✅ | University checks in policies; RLS functions compare university IDs; announcements and calendar events carry a `university_id` (V-09); CSV imports stay in the administrator's university (V-12) | Yes (`RequirementsAlignmentTest`, WSTG-ATHZ-04) |
 | Administrators cannot read private academic records | ✅ | Policies and RLS return false for admin roles | Yes |
-| Role assignment follows the hierarchy (cannot grant equal or higher role) | ✅ | `UserController` role checks | Yes |
+| Role assignment follows the hierarchy (cannot grant equal or higher role) | ✅ | `User::ROLE_RANK`; `UserPolicy::update` also requires the administrator to outrank the account being changed, so peers cannot be demoted or suspended (V-11); nobody changes their own role | Yes (`RequirementsAlignmentTest`, WSTG-ATHZ-03) |
 | Function-level checks (TA cannot publish grades) | ✅ | `GradePolicy::publish`, RLS update policy | Yes |
 | Database enforces access as a second layer | ✅ | RLS on `submissions`, `grades`, `grade_revisions` (added 2026-11-23) | Yes (`RowLevelSecurityTest`) |
 
@@ -159,7 +159,7 @@ This checklist is organised by ASVS chapter rather than by individual requiremen
 | Dependencies kept current by a routine | 🟡 | Laravel framework and Sanctum updated 2026-11-23. Dependabot and a CI workflow (tests plus weekly `composer audit`) are written in `.github/` but only run once pushed to GitHub | n/a |
 | Separate database accounts for runtime and migrations | ✅ | `deploy/local/db-init.sh`: `margin_owner` (owns tables, migrations only), `margin_runtime` (the app: not superuser, `NOBYPASSRLS`, SELECT/INSERT/UPDATE/DELETE via `margin_app`), `postgres` (seeding only). Observed: `margin_runtime` sees 0 submissions without a user context and only the student's own rows with one; FORCE RLS on `submissions`, `grades`, `grade_revisions` | Yes (`db_checks.txt`, `RowLevelSecurityTest`) |
 | Web application firewall in front of the app | ✅ | ModSecurity v3 + OWASP CRS 4.30 (`owasp/modsecurity-crs`, paranoia 1, blocking, anomaly threshold 5). Blocks SQL injection, XSS, Log4Shell, traversal and scanner user agents; no false positives on names with apostrophes, brackets or `&` after V-07 | Yes (`deploy_smoke.py`, WSTG WAF checks) |
-| Third-party container images pinned | ✅ | `cloudflared:2026.11.1`, `modsecurity-crs:4.30.0-nginx-202611190211`, `alpine/openssl:3.5.9`, `postgres:17-alpine` (major pinned) | n/a |
+| Third-party container images pinned | ✅ | `cloudflared:2026.11.1`, `modsecurity-crs:4.30.0-nginx-202611190211`, `alpine/openssl:3.5.9`, `postgres:17.12-alpine3.24`; app image built from `composer:2.11.3` and `php:8.4.28-fpm-bookworm`; CI uses `postgres:17.12` (exact versions since 2026-11-27, updated through Dependabot) | n/a |
 | No unneeded services exposed on the host | ✅ | The deployment publishes only `127.0.0.1:8088`. The separate Windows development PostgreSQL was listening on `0.0.0.0:5432` (V-08); it now has `listen_addresses = 'localhost'` and listens only on `127.0.0.1` and `::1`. Its `pg_hba.conf` also accepts only local logins | Yes (`Get-NetTCPConnection -LocalPort 5432`, 2026-11-25) |
 | Security headers present | ✅ | See V3 | Yes |
 
@@ -190,10 +190,10 @@ This checklist is organised by ASVS chapter rather than by individual requiremen
 |---|---|---|---|
 | Authentication events logged (success, failure, lockout, MFA) | ✅ | `AuditLogger` calls in `AuthController`, `MfaController` | Yes |
 | Authorisation failures logged | ✅ | `AuditAuthorizationFailures` middleware | Yes |
-| Role, account and grade changes logged with old and new values | ✅ | `AuditLogger`, `grade_revisions` | Yes |
+| Role, account and grade changes logged with old and new values | ✅ | `user.updated` and `user.role_changed` keep old and new role, status and placement (V-11, V-14); `grade_revisions`; file downloads, imports, password resets and settings changes are logged too | Yes (`RequirementsAlignmentTest`) |
 | Logs do not contain passwords or tokens | ✅ | Login failures record a hash of the identifier, not the password | Yes |
 | Logs protected from modification | ✅ | Append-only at the database: trigger blocks UPDATE, DELETE and TRUNCATE for every role; the runtime role has INSERT and SELECT only; expiry runs through `prune_audit_logs()` (migration `2026_11_23_120000`). A database superuser could still disable the trigger on purpose | Yes (`AuditLogProtectionTest`) |
-| Logs retained for 12 months, then removed | ✅ | `audit:prune` scheduled daily (`routes/console.php`) | No |
+| Logs retained for 12 months, then removed | ✅ | `audit:prune` scheduled daily (`routes/console.php`); retention is a platform setting (30 days minimum); records under a hold (`audit_log_holds`) are kept | Yes (`RequirementsAlignmentTest::test_held_audit_records_survive_pruning`) |
 | Errors do not reveal internal details | ✅ | Debug off in production; 404 and 405 responses made generic (tests found they exposed model names and allowed methods); malformed ids and filters now give 404/422 instead of 500 (V-01), anonymous non-JSON requests 401 (V-05); 500s show only "Server Error" | Yes (`ErrorLeakageTest`, `SecurityTestingFixesTest`) |
 
 ## V17 WebRTC

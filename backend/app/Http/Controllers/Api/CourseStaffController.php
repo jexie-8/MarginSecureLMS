@@ -20,10 +20,8 @@ class CourseStaffController extends Controller
         Gate::authorize('viewAny', CourseStaff::class);
         $actor = $request->user();
         $query = CourseStaff::query()->with(['course', 'user'])->orderBy('course_id')->orderBy('id');
-        if (! $actor->isPlatformAdmin()) {
-            $query->whereHas('course', fn ($q) => $q->where('university_id', $actor->university_id));
-        }
-        if (in_array($actor->role, ['lecturer', 'teaching_assistant'], true)) {
+        $query->whereHas('course', fn ($q) => $q->contentVisibleTo($actor));
+        if ($actor->isTeachingStaff()) {
             $query->where('user_id', $actor->id);
         }
 
@@ -41,6 +39,7 @@ class CourseStaffController extends Controller
         $staff = User::query()->findOrFail($data['user_id']);
         $this->ensureUniversityVisible($request->user(), $course->university_id);
         abort_unless(in_array($staff->role, ['lecturer', 'teaching_assistant'], true) && $staff->university_id === $course->university_id, 422, 'Staff and course must belong to the same university.');
+        abort_unless($course->isAdministeredBy($request->user()), 403);
         $assignment = CourseStaff::query()->firstOrCreate($data);
         $audit->record($request->user(), 'course_staff.assigned', $assignment, [], $request);
 

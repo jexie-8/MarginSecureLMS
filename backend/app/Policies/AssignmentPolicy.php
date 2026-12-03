@@ -22,7 +22,9 @@ class AssignmentPolicy
     {
         $assignment->loadMissing('course');
 
-        if ($user->managesUniversity($assignment->course->university_id)) {
+        // Administrators view course content within their own scope; platform
+        // administrators have no access to course content.
+        if ($assignment->course->isAdministeredBy($user)) {
             return true;
         }
 
@@ -43,7 +45,9 @@ class AssignmentPolicy
      */
     public function create(User $user): bool
     {
-        return $user->role === 'lecturer';
+        // Matrix: lecturers and teaching assistants manage assignments for
+        // their assigned courses (the course itself is checked on store).
+        return $user->isTeachingStaff();
     }
 
     /**
@@ -51,7 +55,7 @@ class AssignmentPolicy
      */
     public function update(User $user, Assignment $assignment): bool
     {
-        return $user->role === 'lecturer'
+        return $user->isTeachingStaff()
             && $user->university_id === $assignment->course()->value('university_id')
             && $user->staffAssignments()->where('course_id', $assignment->course_id)->exists();
     }

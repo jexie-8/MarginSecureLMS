@@ -38,9 +38,19 @@ class UserPolicy
      */
     public function update(User $user, User $model): bool
     {
-        return $user->isPlatformAdmin()
-            || ($user->isUniversityAdmin() && $user->university_id === $model->university_id)
-            || ($user->isDepartmentAdmin() && $user->department_id === $model->department_id);
+        if ($user->isPlatformAdmin()) {
+            return true;
+        }
+
+        // Administrators manage only accounts below their own privilege level,
+        // so they cannot demote, suspend or edit a peer or a superior.
+        if (! $user->outranks($model->role)) {
+            return false;
+        }
+
+        return ($user->isUniversityAdmin() && $user->university_id === $model->university_id)
+            || ($user->isDepartmentAdmin() && $model->university_id === $user->university_id
+                && $user->department_id !== null && $user->department_id === $model->department_id);
     }
 
     /**

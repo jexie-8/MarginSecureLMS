@@ -84,7 +84,7 @@ class DatabaseSeeder extends Seeder
         foreach ($courseDefinitions as $definition) {
             $course = $courses[] = Course::query()->updateOrCreate(
                 ['university_id' => $university->id, 'code' => $definition['code']],
-                ['name' => $definition['name'], 'description' => $definition['description']],
+                ['name' => $definition['name'], 'description' => $definition['description'], 'department_id' => $department->id],
             );
             $course->programs()->syncWithoutDetaching([$program->id => ['university_id' => $university->id]]);
             CourseStaff::query()->firstOrCreate(['course_id' => $course->id, 'user_id' => $lecturer->id]);
@@ -162,20 +162,20 @@ class DatabaseSeeder extends Seeder
             [$title, $body] = $announcements[$course->code];
             DB::table('announcements')->updateOrInsert(
                 ['course_id' => $course->id, 'title' => $title],
-                ['created_by' => $lecturer->id, 'body' => $body, 'published_at' => now()->subDays(1 + $c), 'created_at' => now(), 'updated_at' => now()],
+                ['university_id' => $course->university_id, 'created_by' => $lecturer->id, 'body' => $body, 'published_at' => now()->subDays(1 + $c), 'created_at' => now(), 'updated_at' => now()],
             );
 
             [$title, $inDays, $hour, $hours] = $events[$course->code];
             $startsAt = now()->addDays($inDays)->setTime($hour, 0);
             DB::table('calendar_events')->updateOrInsert(
                 ['course_id' => $course->id, 'title' => $title],
-                ['created_by' => $lecturer->id, 'description' => $course->name, 'starts_at' => $startsAt, 'ends_at' => $startsAt->copy()->addHours($hours), 'visibility' => 'course', 'created_at' => now(), 'updated_at' => now()],
+                ['university_id' => $course->university_id, 'created_by' => $lecturer->id, 'description' => $course->name, 'starts_at' => $startsAt, 'ends_at' => $startsAt->copy()->addHours($hours), 'visibility' => 'course', 'created_at' => now(), 'updated_at' => now()],
             );
         }
 
         DB::table('announcements')->updateOrInsert(
             ['course_id' => null, 'title' => 'Library opening hours extended'],
-            ['created_by' => $universityAdmin->id, 'body' => 'During the assessment period the university library is open until 22:00 on weekdays.', 'published_at' => now()->subHours(6), 'created_at' => now(), 'updated_at' => now()],
+            ['university_id' => $universityAdmin->university_id, 'created_by' => $universityAdmin->id, 'body' => 'During the assessment period the university library is open until 22:00 on weekdays.', 'published_at' => now()->subHours(6), 'created_at' => now(), 'updated_at' => now()],
         );
 
         $notifications = [

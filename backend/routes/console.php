@@ -12,12 +12,14 @@ Artisan::command('inspire', function () {
 
 Artisan::command('audit:prune', function (): void {
     // Never shorter than 30 days, matching the database function's own floor.
-    $days = max(30, (int) config('margin.audit_retention_days', 365));
+    $days = max(30, (int) \App\Services\SystemSettings::get('audit_retention_days'));
     // On PostgreSQL the audit table is append-only, so expired records are
     // removed by a restricted database function, never by a direct DELETE.
+    // Records under a hold (audit_log_holds) are kept whatever their age.
     $deleted = DB::getDriverName() === 'pgsql'
         ? (int) DB::selectOne('select prune_audit_logs(?) as removed', [$days])->removed
-        : AuditLog::query()->where('created_at', '<', now()->subDays($days))->delete();
+        : AuditLog::query()->where('created_at', '<', now()->subDays($days))
+            ->whereNotIn('id', DB::table('audit_log_holds')->select('audit_log_id'))->delete();
     $this->info("Pruned {$deleted} expired audit log records.");
 })->purpose('Remove audit logs older than the configured retention period');
 

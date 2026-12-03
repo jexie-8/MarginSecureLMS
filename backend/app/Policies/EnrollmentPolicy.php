@@ -5,67 +5,50 @@ namespace App\Policies;
 use App\Models\Enrollment;
 use App\Models\User;
 
+/**
+ * Matrix, "Manage student enrolments": department administrators for courses
+ * of their department, university administrators for their university.
+ * Platform administrators do not manage enrolments.
+ */
 class EnrollmentPolicy
 {
-    /**
-     * Determine whether the user can view any models.
-     */
     public function viewAny(User $user): bool
     {
-        return $user->account_status === 'active';
+        return $user->account_status === 'active' && ! $user->isPlatformAdmin();
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
     public function view(User $user, Enrollment $enrollment): bool
     {
-        $enrollment->loadMissing('course', 'student');
+        $enrollment->loadMissing('course');
 
         return $user->id === $enrollment->student_id
-            || $user->managesUniversity($enrollment->course->university_id)
-            || ($user->isDepartmentAdmin() && $user->department_id === $enrollment->student->department_id)
-            || $user->staffAssignments()->where('course_id', $enrollment->course_id)->exists();
+            || $enrollment->course->isAdministeredBy($user)
+            || $enrollment->course->isTaughtBy($user);
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
     public function create(User $user): bool
     {
-        return in_array($user->role, ['platform_admin', 'university_admin', 'department_admin'], true);
+        return $user->isUniversityAdmin()
+            || ($user->isDepartmentAdmin() && $user->department_id !== null);
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
     public function update(User $user, Enrollment $enrollment): bool
     {
-        $enrollment->loadMissing('course', 'student');
+        $enrollment->loadMissing('course');
 
-        return $user->managesUniversity($enrollment->course->university_id)
-            || ($user->isDepartmentAdmin() && $user->department_id === $enrollment->student->department_id);
+        return $enrollment->course->isAdministeredBy($user);
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
     public function delete(User $user, Enrollment $enrollment): bool
     {
         return $this->update($user, $enrollment);
     }
 
-    /**
-     * Determine whether the user can restore the model.
-     */
     public function restore(User $user, Enrollment $enrollment): bool
     {
         return false;
     }
 
-    /**
-     * Determine whether the user can permanently delete the model.
-     */
     public function forceDelete(User $user, Enrollment $enrollment): bool
     {
         return false;

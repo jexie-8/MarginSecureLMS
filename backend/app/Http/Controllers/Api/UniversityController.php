@@ -50,7 +50,11 @@ class UniversityController extends Controller
         Gate::authorize('update', $university);
         $data = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'code' => ['sometimes', 'required', 'string', 'max:50', 'alpha_dash', Rule::unique('universities')->ignore($university)],
+            // The code identifies the tenant across the platform, so only a
+            // platform administrator may change it.
+            'code' => $request->user()->isPlatformAdmin()
+                ? ['sometimes', 'required', 'string', 'max:50', 'alpha_dash', Rule::unique('universities')->ignore($university)]
+                : ['prohibited'],
         ]);
         $university->update($data);
         $audit->record($request->user(), 'university.updated', $university, ['changed' => array_keys($data)], $request);

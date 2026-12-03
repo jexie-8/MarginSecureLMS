@@ -23,6 +23,8 @@ class AuditLogResource extends JsonResource
             'metadata' => $this->metadata,
             'ip_address' => $this->ip_address,
             'created_at' => $this->created_at,
+            'held' => $this->relationLoaded('hold') && $this->hold !== null,
+            'hold_reason' => $this->relationLoaded('hold') ? $this->hold?->reason : null,
         ];
     }
 }

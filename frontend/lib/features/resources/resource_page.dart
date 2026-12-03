@@ -175,13 +175,47 @@ class _ResourcePageState extends State<ResourcePage> {
     }
   }
 
+  /// Mirrors the role-permission matrix; the API enforces the same rules.
+  bool get _canCreate {
+    final user = context.read<SessionController>().user!;
+    final endpoint = config.endpoint;
+    if (user.isPlatformAdmin) {
+      return const [
+        'users',
+        'universities',
+        'departments',
+        'programs',
+      ].contains(endpoint);
+    }
+    if (user.isUniversityAdmin) {
+      return const [
+        'users',
+        'departments',
+        'programs',
+        'courses',
+        'enrollments',
+        'course-staff',
+      ].contains(endpoint);
+    }
+    if (user.isDepartmentAdmin) {
+      return const [
+        'users',
+        'courses',
+        'enrollments',
+        'course-staff',
+      ].contains(endpoint);
+    }
+    return user.isInstructor && endpoint == 'assignments';
+  }
+
   bool get _canWrite {
     final user = context.read<SessionController>().user!;
-    if (user.isPlatformAdmin || user.isUniversityAdmin) return true;
-    if (user.isDepartmentAdmin) {
-      return config.endpoint == 'users' || config.endpoint == 'enrollments';
-    }
-    return user.isInstructor && config.endpoint == 'assignments';
+    final endpoint = config.endpoint;
+    if (_canCreate) return true;
+    // University administrators maintain their own university's name, and
+    // lecturers the name and description of the courses they teach.
+    if (user.isUniversityAdmin && endpoint == 'universities') return true;
+    return user.role == 'lecturer' && endpoint == 'courses';
   }
 
   Future<void> _edit([Map<String, dynamic>? item]) async {
@@ -251,6 +285,19 @@ class _ResourcePageState extends State<ResourcePage> {
           ),
         ),
         actions: [
+          if (config.endpoint == 'audit-logs')
+            TextButton.icon(
+              onPressed: () {
+                Navigator.pop(context);
+                _toggleHold(item);
+              },
+              icon: Icon(
+                item['held'] == true ? Icons.lock_open : Icons.lock_outline,
+              ),
+              label: Text(
+                item['held'] == true ? 'Release hold' : 'Keep past retention',
+              ),
+            ),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Close'),
@@ -258,6 +305,51 @@ class _ResourcePageState extends State<ResourcePage> {
         ],
       ),
     );
+  }
+
+  /// A hold keeps an audit record beyond the retention period (for example
+  /// during an investigation); audit:prune skips held records.
+  Future<void> _toggleHold(Map<String, dynamic> item) async {
+    final api = context.read<ApiClient>();
+    final path = '${AppConfig.apiPrefix}/audit-logs/${item['id']}/hold';
+    try {
+      if (item['held'] == true) {
+        await api.delete(path);
+      } else {
+        final reason = TextEditingController();
+        final value = await showDialog<String>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Keep this record'),
+            content: TextField(
+              controller: reason,
+              autofocus: true,
+              maxLength: 500,
+              decoration: const InputDecoration(labelText: 'Reason'),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () =>
+                    Navigator.pop(dialogContext, reason.text.trim()),
+                child: const Text('Place hold'),
+              ),
+            ],
+          ),
+        );
+        reason.dispose();
+        if (value == null || value.isEmpty) return;
+        await api.post(path, body: {'reason': value});
+      }
+      if (!mounted) return;
+      showSuccess(context, 'Audit record updated.');
+      await _load(force: true);
+    } on AppException catch (problem) {
+      if (mounted) showFailure(context, problem);
+    }
   }
 
   Future<void> _remove(Map<String, dynamic> item) async {
@@ -456,7 +548,7 @@ class _ResourcePageState extends State<ResourcePage> {
           eyebrow: user.roleLabel,
           title: config.title,
           description: config.description,
-          action: config.canCreate && _canWrite
+          action: config.canCreate && _canCreate
               ? ElevatedButton.icon(
                   onPressed: () => _edit(),
                   icon: const Icon(Icons.add),
@@ -876,10 +968,36 @@ class _ResourceEditorDialogState extends State<ResourceEditorDialog> {
   bool saving = false;
   String? formError;
 
+  /// The fields this user may set. The API decides placement from the
+  /// administrator's own account, so those fields are not offered at all.
+  late final List<ResourceField> _fields = () {
+    final user = context.read<SessionController>().user!;
+    final editing = widget.existing != null;
+    final endpoint = widget.config.endpoint;
+    return widget.config.fields.where((field) {
+      if (endpoint == 'courses') {
+        if (field.key == 'university_id') return false;
+        if (user.isDepartmentAdmin && field.key == 'department_id') {
+          return false;
+        }
+        if (user.role == 'lecturer') {
+          return field.key == 'name' || field.key == 'description';
+        }
+      }
+      if (endpoint == 'universities' && !user.isPlatformAdmin) {
+        return field.key == 'name';
+      }
+      if (endpoint == 'users' && editing && field.key == 'password') {
+        return false;
+      }
+      return true;
+    }).toList();
+  }();
+
   @override
   void initState() {
     super.initState();
-    for (final field in widget.config.fields) {
+    for (final field in _fields) {
       final value = widget.existing?[field.key];
       if (field.kind == FieldKind.choice ||
           field.kind == FieldKind.relation ||
@@ -904,7 +1022,7 @@ class _ResourceEditorDialogState extends State<ResourceEditorDialog> {
   }
 
   Future<void> _loadOptions() async {
-    final endpoints = widget.config.fields
+    final endpoints = _fields
         .map((field) => field.relationEndpoint)
         .whereType<String>()
         .toSet();
@@ -941,7 +1059,7 @@ class _ResourceEditorDialogState extends State<ResourceEditorDialog> {
   Future<void> _save() async {
     if (!formKey.currentState!.validate() || saving) return;
     final data = <String, dynamic>{};
-    for (final field in widget.config.fields) {
+    for (final field in _fields) {
       dynamic value;
       if (controllers.containsKey(field.key))
         value = controllers[field.key]!.text.trim();
@@ -1048,7 +1166,7 @@ class _ResourceEditorDialogState extends State<ResourceEditorDialog> {
                         ),
                         const SizedBox(height: 14),
                       ],
-                      for (final field in widget.config.fields)
+                      for (final field in _fields)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 14),
                           child: _field(field),

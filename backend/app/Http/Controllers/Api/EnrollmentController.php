@@ -24,13 +24,8 @@ class EnrollmentController extends Controller
         $request->whenFilled('course_id', fn (int $courseId) => $query->where('course_id', $courseId));
         if ($actor->role === 'student') {
             $query->where('student_id', $actor->id);
-        } elseif (in_array($actor->role, ['lecturer', 'teaching_assistant'], true)) {
-            $query->whereHas('course.staffAssignments', fn ($q) => $q->where('user_id', $actor->id));
-        } elseif (! $actor->isPlatformAdmin()) {
-            $query->whereHas('course', fn ($q) => $q->where('university_id', $actor->university_id));
-            if ($actor->isDepartmentAdmin()) {
-                $query->whereHas('student', fn ($q) => $q->where('department_id', $actor->department_id));
-            }
+        } else {
+            $query->whereHas('course', fn ($q) => $q->contentVisibleTo($actor));
         }
 
         return EnrollmentResource::collection($query->paginate($this->perPage($request)));
@@ -48,9 +43,8 @@ class EnrollmentController extends Controller
         $student = User::query()->findOrFail($data['student_id']);
         $this->ensureUniversityVisible($request->user(), $course->university_id);
         abort_unless($student->role === 'student' && $student->university_id === $course->university_id, 422, 'Student and course must belong to the same university.');
-        if ($request->user()->isDepartmentAdmin()) {
-            abort_unless($student->department_id === $request->user()->department_id, 403);
-        }
+        // Department administrators enrol students in their own department's courses.
+        abort_unless($course->isAdministeredBy($request->user()), 403);
         $enrollment = Enrollment::query()->updateOrCreate(
             ['course_id' => $course->id, 'student_id' => $student->id],
             ['status' => $data['status'] ?? 'active'],

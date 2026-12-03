@@ -5,22 +5,22 @@ namespace App\Policies;
 use App\Models\Course;
 use App\Models\User;
 
+/**
+ * Role-permission matrix, "Create/manage courses": lecturers for their
+ * assigned courses, department administrators for their department,
+ * university administrators for their university. Platform administrators
+ * may list the course catalogue but do not manage courses.
+ */
 class CoursePolicy
 {
-    /**
-     * Determine whether the user can view any models.
-     */
     public function viewAny(User $user): bool
     {
         return $user->account_status === 'active';
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
     public function view(User $user, Course $course): bool
     {
-        if ($user->isPlatformAdmin() || $user->managesUniversity($course->university_id)) {
+        if ($user->isPlatformAdmin() || $course->isAdministeredBy($user)) {
             return true;
         }
 
@@ -35,41 +35,28 @@ class CoursePolicy
         return $user->staffAssignments()->where('course_id', $course->id)->exists();
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
     public function create(User $user): bool
     {
-        return in_array($user->role, ['platform_admin', 'university_admin'], true);
+        return $user->isUniversityAdmin()
+            || ($user->isDepartmentAdmin() && $user->department_id !== null);
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
     public function update(User $user, Course $course): bool
     {
-        return $user->managesUniversity($course->university_id);
+        return $course->isAdministeredBy($user)
+            || ($user->role === 'lecturer' && $course->isTaughtBy($user));
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
     public function delete(User $user, Course $course): bool
     {
-        return $user->managesUniversity($course->university_id);
+        return $course->isAdministeredBy($user);
     }
 
-    /**
-     * Determine whether the user can restore the model.
-     */
     public function restore(User $user, Course $course): bool
     {
         return false;
     }
 
-    /**
-     * Determine whether the user can permanently delete the model.
-     */
     public function forceDelete(User $user, Course $course): bool
     {
         return false;

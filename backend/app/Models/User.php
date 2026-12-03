@@ -61,6 +61,44 @@ class User extends Authenticatable
         return $this->role === 'department_admin';
     }
 
+    /** Privilege level of each role; administrators manage only lower levels. */
+    public const ROLE_RANK = [
+        'student' => 1,
+        'teaching_assistant' => 2,
+        'lecturer' => 3,
+        'department_admin' => 4,
+        'university_admin' => 5,
+        'platform_admin' => 6,
+    ];
+
+    public function rank(): int
+    {
+        return self::ROLE_RANK[$this->role] ?? 0;
+    }
+
+    /** True when this user's role is strictly above the given role. */
+    public function outranks(string $role): bool
+    {
+        return $this->rank() > (self::ROLE_RANK[$role] ?? PHP_INT_MAX);
+    }
+
+    public function isTeachingStaff(): bool
+    {
+        return in_array($this->role, ['lecturer', 'teaching_assistant'], true);
+    }
+
+    /** University administrator of that university (platform admins excluded). */
+    public function administersUniversity(?int $universityId): bool
+    {
+        return $this->isUniversityAdmin() && $universityId !== null && $this->university_id === $universityId;
+    }
+
+    /** Department administrator of that department. */
+    public function administersDepartment(?int $departmentId): bool
+    {
+        return $this->isDepartmentAdmin() && $departmentId !== null && $this->department_id === $departmentId;
+    }
+
     public function managesUniversity(int $universityId): bool
     {
         return $this->isPlatformAdmin()

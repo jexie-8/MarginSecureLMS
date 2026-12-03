@@ -34,9 +34,14 @@ class UniversityPolicy
     /**
      * Determine whether the user can update the model.
      */
+    /**
+     * Platform administrators manage every university; a university
+     * administrator maintains their own institution's details ("institutional
+     * settings"). The controller limits them to the name.
+     */
     public function update(User $user, University $university): bool
     {
-        return $user->isPlatformAdmin();
+        return $user->isPlatformAdmin() || $user->administersUniversity($university->id);
     }
 
     /**

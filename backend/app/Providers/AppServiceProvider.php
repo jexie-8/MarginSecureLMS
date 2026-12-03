@@ -34,7 +34,7 @@ class AppServiceProvider extends ServiceProvider
         // Ids in the URL are plain positive integers. Anything else is a 404 at
         // the router instead of a database error.
         foreach (['course', 'user', 'assignment', 'submission', 'grade', 'enrollment', 'department',
-            'program', 'university', 'courseStaff', 'material', 'file'] as $parameter) {
+            'program', 'university', 'courseStaff', 'material', 'file', 'auditLog'] as $parameter) {
             Route::pattern($parameter, '[0-9]{1,18}');
         }
 
