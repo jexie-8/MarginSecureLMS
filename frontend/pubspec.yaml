@@ -41,7 +41,9 @@ dependencies:
   intl: ^0.20.3
   go_router: ^17.5.0
   provider: ^6.1.5+1
-  web: ^1.1.2
+  # 1.1.2 needs Dart 3.13 (Flutter 3.50); the project and CI use Flutter
+  # 3.44.7 (Dart 3.12). Raise this together with the Flutter version.
+  web: ">=1.1.1 <1.1.2"
   file_picker: ^10.3.7
   flutter_secure_storage: ^10.3.4
   path_provider: ^2.1.6

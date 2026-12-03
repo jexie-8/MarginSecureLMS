@@ -16,6 +16,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # web 1.1.2+ needs a newer Dart SDK than the pinned Flutter 3.44.7
+      # (see ci.yml). Remove this when Flutter is upgraded.
+      - dependency-name: web
+        versions: [">=1.1.2"]
 
   - package-ecosystem: docker
     directory: /backend
