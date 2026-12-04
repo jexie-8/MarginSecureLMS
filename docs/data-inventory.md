@@ -11,7 +11,7 @@ The LMS holds only what running courses and securing accounts needs: name, email
 
 ## 2. Inventory
 
-Access is enforced twice: by Laravel policies and by PostgreSQL Row-Level Security (Table 2 of the report). "Course staff" means the lecturers and teaching assistants assigned to that course.
+Access is enforced twice: by Laravel policies and by PostgreSQL Row-Level Security (Table 3 of the report). "Course staff" means the lecturers and teaching assistants assigned to that course.
 
 | Data | Where (table / store) | Data subject | Purpose | Who can see it | Kept for | Protection |
 |---|---|---|---|---|---|---|

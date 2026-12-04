@@ -36,7 +36,7 @@ This checklist is organised by ASVS chapter rather than by individual requiremen
 | Every write endpoint validates input on the server | ✅ | `$request->validate()` / Form Requests in all controllers | Yes (`LmsApiWorkflowTest`) |
 | Mass assignment is restricted to listed fields | ✅ | `#[Fillable]` on models; role changes go through `UserController` hierarchy checks | Yes |
 | Business rules are enforced server-side (deadlines, enrolment, one grade per submission, TA cannot publish) | ✅ | `SubmissionPolicy`, `GradePolicy`, `GradeService`, DB unique and check constraints, RLS | Yes (`AcademicAuthorizationTest`, `RowLevelSecurityTest`) |
-| Published grade changes require a reason and keep old and new values | ✅ | `GradeService::storeGrade`, `grade_revisions` table | Yes |
+| Published grade changes require a reason and keep old and new values | ✅ | `GradeService::saveGrade`, `grade_revisions` table | Yes |
 | Rate limits on API and sensitive flows | ✅ | `margin-api`, `password-reset` limiters in `AppServiceProvider`; `throttle:5,1` on MFA challenge | Yes (`SecurityHardeningTest`) |
 | Maximum length on all free-text fields | ✅ | Every string rule in the controllers carries a `max:` or `size:` (audited 2026-11-23) | Yes (validation tests) |
 
