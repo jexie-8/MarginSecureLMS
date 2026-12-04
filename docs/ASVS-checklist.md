@@ -2,7 +2,7 @@
 
 **Reference standard:** OWASP Application Security Verification Standard (ASVS) 5.0, organised by its chapters.
 **Target level:** Level 1 for every chapter, with Level 2 items noted where the app already meets them.
-**Date of assessment:** 2026-11-23 against the code. **Updated 2026-11-25** against the running local Docker deployment (`deploy/local/`: Cloudflare quick tunnel -> ModSecurity/OWASP CRS firewall -> app -> PostgreSQL) and the OWASP WSTG retest (`docs/security-testing/vulnerability-log.md`). **Updated 2026-12-03:** dependency routine live on GitHub, personal-data inventory written (`docs/data-inventory.md`), risk register re-scored in the report; no partly met items remain. AWS (`copilot/`) is no longer the deployment target; its files remain in the repository for reference.
+**Date of assessment:** 2026-11-23 against the code. **Updated 2026-11-25** against the running local Docker deployment (`deploy/local/`: Cloudflare quick tunnel -> ModSecurity/OWASP CRS firewall -> app -> PostgreSQL) and the OWASP WSTG retest (`docs/security-testing/vulnerability-log.md`). **Updated 2026-12-03:** dependency routine live on GitHub, personal-data inventory written (`docs/data-inventory.md`), risk register re-scored (on 2026-12-04 moved to `docs/Margin LMS Risk Register.xlsx`, 36 risks); no partly met items remain. AWS (`copilot/`) is no longer the deployment target; its files remain in the repository for reference.
 
 This checklist is organised by ASVS chapter rather than by individual requirement number, so each row can be checked against the official document and the evidence file. It records what the code does today, including gaps. It is a design and code assessment, not a certification: the "Verified by test" column says whether an automated test covers the control.
 
@@ -182,7 +182,7 @@ This checklist is organised by ASVS chapter rather than by individual requiremen
 | Dependency versions pinned | ✅ | `composer.lock`, `pubspec.lock` | n/a |
 | Automated tests for security rules | ✅ | 169 backend tests (822 assertions) covering authentication, authorisation, sessions, RLS and the WSTG fixes; run with `php artisan test -c phpunit.margin.xml` | Yes |
 | Security testing with findings tracked to a fix and a retest | ✅ | OWASP WSTG run (194 checks: 181 pass, 0 fail, 13 info on the 2026-11-27 retest); 15 findings in `docs/security-testing/vulnerability-log.md`, all fixed and retested (V-01 to V-06 and V-09 to V-14 with regression tests) | Yes |
-| Documented threat model and risk register | ✅ | Report section 5.4: data flow diagram (Figure 3), risk register R1 to R19 scored before and after controls and re-scored from the WSTG retests and the local-deployment residual risks, likelihood-impact matrix (Figure 4) | n/a |
+| Documented threat model and risk register | ✅ | Report section 5.4: data flow diagram (Figure 3); risk register in `docs/Margin LMS Risk Register.xlsx` (course template): 36 risks R001 to R036 with owner, STRIDE category, inherent and residual impact and likelihood, response, control evidence, ASVS/Top 10/WSTG/ISO 27001 mapping and risk target; risk matrix before and after controls (Figure 4) and register overview (Figure 5) | n/a |
 
 ## V16 Security Logging and Error Handling
 

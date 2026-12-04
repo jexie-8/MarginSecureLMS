@@ -40,8 +40,8 @@ Access is enforced twice: by Laravel policies and by PostgreSQL Row-Level Securi
 
 | Recipient | What is sent | Why | Note |
 |---|---|---|---|
-| Cloudflare (quick tunnel) | All HTTPS traffic between users and the LMS | Public access without opening inbound ports | TLS ends at Cloudflare's edge, so Cloudflare can see request contents. Acceptable for a demonstration; a real deployment would terminate TLS on infrastructure the institution controls (R17). |
-| Resend (email API) | Recipient address, reset link, announcement mail | Sending email (outbound SMTP is blocked on the host network) | In the demonstration all mail is redirected to one owner-controlled inbox (`MAIL_ALWAYS_TO`), so no real user's address is sent (R19). |
+| Cloudflare (quick tunnel) | All HTTPS traffic between users and the LMS | Public access without opening inbound ports | TLS ends at Cloudflare's edge, so Cloudflare can see request contents. Acceptable for a demonstration; a real deployment would terminate TLS on infrastructure the institution controls (R017, R025). |
+| Resend (email API) | Recipient address, reset link, announcement mail | Sending email (outbound SMTP is blocked on the host network) | In the demonstration all mail is redirected to one owner-controlled inbox (`MAIL_ALWAYS_TO`), so no real user's address is sent (R019). |
 | Have I Been Pwned (range API) | The first 5 characters of the SHA-1 hash of a new password | Rejecting breached passwords | The password and the full hash never leave the system (k-anonymity). Can be switched off in system settings. |
 
 No other third party receives personal data. Dependabot and GitHub Actions see source code only, never production data.
@@ -56,5 +56,5 @@ No other third party receives personal data. Dependabot and GitHub Actions see s
 ## 5. Known limits
 
 - Account, course and academic data have no automatic end date. They are kept while the account or course exists, and suspended accounts are not deleted automatically. A real deployment would need an institutional retention schedule, for example removing records some years after a student leaves.
-- Encryption at rest relies on the host's BitLocker full-disk encryption (R9). Only the MFA secret and recovery codes are encrypted inside the database.
+- Encryption at rest relies on the host's BitLocker full-disk encryption (R009). Only the MFA secret and recovery codes are encrypted inside the database.
 - The demonstration database holds seeded test accounts only (`*@margin.test`); no real personal data has been processed.
