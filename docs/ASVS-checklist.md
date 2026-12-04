@@ -182,7 +182,7 @@ This checklist is organised by ASVS chapter rather than by individual requiremen
 | Dependency versions pinned | ✅ | `composer.lock`, `pubspec.lock` | n/a |
 | Automated tests for security rules | ✅ | 169 backend tests (822 assertions) covering authentication, authorisation, sessions, RLS and the WSTG fixes; run with `php artisan test -c phpunit.margin.xml` | Yes |
 | Security testing with findings tracked to a fix and a retest | ✅ | OWASP WSTG run (194 checks: 181 pass, 0 fail, 13 info on the 2026-11-27 retest); 15 findings in `docs/security-testing/vulnerability-log.md`, all fixed and retested (V-01 to V-06 and V-09 to V-14 with regression tests) | Yes |
-| Documented threat model and risk register | ✅ | Report section 5.4: data flow diagram (Figure 3); risk register in `docs/Margin LMS Risk Register.xlsx` (course template): 36 risks R001 to R036 with owner, STRIDE category, inherent and residual impact and likelihood, response, control evidence, ASVS/Top 10/WSTG/ISO 27001 mapping and risk target; risk matrix before and after controls (Figure 4) and register overview (Figure 5) | n/a |
+| Documented threat model and risk register | ✅ | Report sections 2.3 and 4.2: data flow diagram (Figure 3); risk register in `docs/Margin LMS Risk Register.xlsx` (course template): 36 risks R001 to R036 with owner, STRIDE category, inherent and residual impact and likelihood, response, control evidence, ASVS/Top 10/WSTG/ISO 27001 mapping and risk target; risk matrix before and after controls (Figure 4) and register overview (Figure 5) | n/a |
 
 ## V16 Security Logging and Error Handling
 

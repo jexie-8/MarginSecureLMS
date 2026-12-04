@@ -12,7 +12,7 @@ Docker Desktop running, and the web build (`start.ps1` makes it for you).
 ## Commands (PowerShell, from this folder)
 | Task | Command |
 |---|---|
-| Test on this PC only, nothing public | `./start.ps1 -LocalOnly` then open http://localhost:8088 |
+| Test on this PC only, nothing public | `./start.ps1 -LocalOnly`: API and tests at http://localhost:8088 (the web app needs HTTPS, so it does not load there) |
 | Put it online through the tunnel | `./start.ps1` (prints the https address) |
 | After changing Flutter code | `./start.ps1 -RebuildWeb` (add `-LocalOnly` to stay private) |
 | Take it offline, keep data | `./stop.ps1` |

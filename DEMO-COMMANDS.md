@@ -46,7 +46,7 @@ Select-String -Path .env -Pattern '^MARGIN_SEED_ADMIN_PASSWORD='
 ```powershell
 Select-String -Path .env -Pattern '^TUNNEL_HOST='
 ```
-Open `https://<that host>` in the browser. To test on this PC only, http://localhost:8088 also works while the stack is up.
+Open `https://<that host>` in the browser. The web app only runs over HTTPS, so use this address even on this PC (http://localhost:8088 serves the API for tests, but the app screen stays on loading there).
 
 ### 1.6 (Optional) Check the live site through the tunnel and the firewall
 
@@ -117,7 +117,7 @@ Run from `deploy\local` (see 1.2).
 |---|---|---|
 | Start online (keep data) | `.\start.ps1` | Prints the https address. |
 | Start online with fresh demo data | `.\start.ps1 -Seed` | Same as 1.3. |
-| Start on this PC only, nothing public | `.\start.ps1 -LocalOnly` | Open http://localhost:8088. Stops the tunnel, so the next online start gets a **new** address (rebuild the APK). |
+| Start on this PC only, nothing public | `.\start.ps1 -LocalOnly` | API and tests only, at http://localhost:8088 (the web app needs HTTPS and will not load). Stops the tunnel, so the next online start gets a **new** address (rebuild the APK). |
 | Rebuild the web app after changing Flutter code | `.\start.ps1 -RebuildWeb` | Add `-LocalOnly` to stay private. |
 | Re-seed only, change nothing else | `docker compose run --rm seed` | Same as `-Seed`, without restarting anything. |
 | Stop, keep data | `.\stop.ps1` | |

@@ -107,7 +107,10 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
+    // The app shell already scrolls the page, so this must not be a scroll view
+    // of its own: a ListView here has no height limit and draws nothing.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const PageHeader(
           title: 'System settings',

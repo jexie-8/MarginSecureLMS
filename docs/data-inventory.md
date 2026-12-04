@@ -1,7 +1,7 @@
 # Margin LMS: personal-data inventory
 
 **Date:** 2026-12-03. **Source:** the live schema of the local Docker deployment (`information_schema.columns` in `margin_db`), the models and controllers in `backend/app`, the scheduler in `backend/routes/console.php` and the privacy notice (`PrivacyController::notice`).
-**Purpose:** ASVS V14 (data protection) and the GDPR principles in section 5.3 of the report: record what personal data the LMS holds, why, who can see it, how long it is kept and how it is protected. GDPR guides the design; full legal compliance is not claimed.
+**Purpose:** ASVS V14 (data protection) and the GDPR principles in section 1.3 of the report: record what personal data the LMS holds, why, who can see it, how long it is kept and how it is protected. GDPR guides the design; full legal compliance is not claimed.
 
 ## 1. What is collected, and what is not
 
@@ -11,7 +11,7 @@ The LMS holds only what running courses and securing accounts needs: name, email
 
 ## 2. Inventory
 
-Access is enforced twice: by Laravel policies and by PostgreSQL Row-Level Security (Table 3 of the report). "Course staff" means the lecturers and teaching assistants assigned to that course.
+Access is enforced twice: by Laravel policies and by PostgreSQL Row-Level Security (Table 2 of the report). "Course staff" means the lecturers and teaching assistants assigned to that course.
 
 | Data | Where (table / store) | Data subject | Purpose | Who can see it | Kept for | Protection |
 |---|---|---|---|---|---|---|

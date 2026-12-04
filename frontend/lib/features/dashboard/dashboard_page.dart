@@ -562,12 +562,24 @@ class _RecentCard extends StatelessWidget {
           ? (item['assignment'] as Map)['title']?.toString()
           : null) ??
       item['title']?.toString() ??
+      _nested(item, 'student', 'name') ??
       'Activity';
   String _subtitle(Map<String, dynamic> item) {
-    final raw = item['created_at'] ?? item['submitted_at'] ?? item['due_at'];
+    // Enrolments carry a course and an enrolment date instead of a title.
+    final course = _nested(item, 'course', 'name');
+    final raw =
+        item['created_at'] ??
+        item['submitted_at'] ??
+        item['due_at'] ??
+        item['enrolled_at'];
     final date = DateTime.tryParse(raw?.toString() ?? '')?.toLocal();
-    return date == null
-        ? 'Margin LMS'
-        : DateFormat('MMM d, y · h:mm a').format(date);
+    final parts = [
+      if (course != null) course,
+      if (date != null) DateFormat('MMM d, y · h:mm a').format(date),
+    ];
+    return parts.isEmpty ? 'Margin LMS' : parts.join(' · ');
   }
+
+  String? _nested(Map<String, dynamic> item, String key, String field) =>
+      item[key] is Map ? (item[key] as Map)[field]?.toString() : null;
 }

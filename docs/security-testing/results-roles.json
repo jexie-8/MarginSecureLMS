@@ -1,0 +1,800 @@
+[
+ {
+  "role": "PA",
+  "check": "sign in",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "PA",
+  "check": "own profile (/me)",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "UA",
+  "check": "sign in",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "UA",
+  "check": "own profile (/me)",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "DA",
+  "check": "sign in",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "DA",
+  "check": "own profile (/me)",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "LEC",
+  "check": "sign in",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "LEC",
+  "check": "own profile (/me)",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "TA",
+  "check": "sign in",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "TA",
+  "check": "own profile (/me)",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "sign in",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "own profile (/me)",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "PA",
+  "check": "create university",
+  "status": 201,
+  "expected": [
+   200,
+   201
+  ],
+  "pass": true
+ },
+ {
+  "role": "PA",
+  "check": "edit university",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "PA",
+  "check": "list users",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "PA",
+  "check": "view audit log",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "PA",
+  "check": "view system settings",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "PA",
+  "check": "denied: student submissions",
+  "status": 403,
+  "expected": [
+   403
+  ],
+  "pass": true
+ },
+ {
+  "role": "PA",
+  "check": "denied: grades",
+  "status": 403,
+  "expected": [
+   403
+  ],
+  "pass": true
+ },
+ {
+  "role": "UA",
+  "check": "create department",
+  "status": 201,
+  "expected": [
+   200,
+   201
+  ],
+  "pass": true
+ },
+ {
+  "role": "UA",
+  "check": "create programme",
+  "status": 201,
+  "expected": [
+   200,
+   201
+  ],
+  "pass": true
+ },
+ {
+  "role": "UA",
+  "check": "create user account",
+  "status": 201,
+  "expected": [
+   200,
+   201
+  ],
+  "pass": true
+ },
+ {
+  "role": "UA",
+  "check": "suspend that account",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "UA",
+  "check": "reactivate that account",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "UA",
+  "check": "university announcement",
+  "status": 201,
+  "expected": [
+   200,
+   201
+  ],
+  "pass": true
+ },
+ {
+  "role": "UA",
+  "check": "university calendar event",
+  "status": 201,
+  "expected": [
+   200,
+   201
+  ],
+  "pass": true
+ },
+ {
+  "role": "UA",
+  "check": "denied: system settings",
+  "status": 403,
+  "expected": [
+   403
+  ],
+  "pass": true
+ },
+ {
+  "role": "UA",
+  "check": "denied: private grades",
+  "status": 403,
+  "expected": [
+   403
+  ],
+  "pass": true
+ },
+ {
+  "role": "DA",
+  "check": "create course",
+  "status": 201,
+  "expected": [
+   200,
+   201
+  ],
+  "pass": true
+ },
+ {
+  "role": "DA",
+  "check": "edit course",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "DA",
+  "check": "assign lecturer to course",
+  "status": 201,
+  "expected": [
+   200,
+   201
+  ],
+  "pass": true
+ },
+ {
+  "role": "DA",
+  "check": "enrol a student",
+  "status": 201,
+  "expected": [
+   200,
+   201
+  ],
+  "pass": true
+ },
+ {
+  "role": "DA",
+  "check": "withdraw the enrolment",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "DA",
+  "check": "remove course staff",
+  "status": 204,
+  "expected": [
+   200,
+   204
+  ],
+  "pass": true
+ },
+ {
+  "role": "DA",
+  "check": "list department users",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "DA",
+  "check": "denied: create university",
+  "status": 403,
+  "expected": [
+   403
+  ],
+  "pass": true
+ },
+ {
+  "role": "DA",
+  "check": "denied: audit log",
+  "status": 403,
+  "expected": [
+   403
+  ],
+  "pass": true
+ },
+ {
+  "role": "LEC",
+  "check": "list own courses",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "LEC",
+  "check": "create assignment",
+  "status": 201,
+  "expected": [
+   200,
+   201
+  ],
+  "pass": true
+ },
+ {
+  "role": "LEC",
+  "check": "publish assignment",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "LEC",
+  "check": "upload course material",
+  "status": 201,
+  "expected": [
+   200,
+   201
+  ],
+  "pass": true
+ },
+ {
+  "role": "LEC",
+  "check": "course announcement",
+  "status": 201,
+  "expected": [
+   200,
+   201
+  ],
+  "pass": true
+ },
+ {
+  "role": "LEC",
+  "check": "course calendar event",
+  "status": 201,
+  "expected": [
+   200,
+   201
+  ],
+  "pass": true
+ },
+ {
+  "role": "LEC",
+  "check": "create attendance session",
+  "status": 201,
+  "expected": [
+   200,
+   201
+  ],
+  "pass": true
+ },
+ {
+  "role": "LEC",
+  "check": "record attendance",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "view enrolled courses",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "view assignments",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "view materials",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "download material",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "submit assignment with file",
+  "status": 201,
+  "expected": [
+   200,
+   201
+  ],
+  "pass": true
+ },
+ {
+  "role": "TA",
+  "check": "view course submissions",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "TA",
+  "check": "open the submission",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "TA",
+  "check": "grade the submission",
+  "status": 201,
+  "expected": [
+   200,
+   201
+  ],
+  "pass": true
+ },
+ {
+  "role": "TA",
+  "check": "record attendance",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "TA",
+  "check": "denied: publish grade",
+  "status": 403,
+  "expected": [
+   403
+  ],
+  "pass": true
+ },
+ {
+  "role": "TA",
+  "check": "denied: user list",
+  "status": 403,
+  "expected": [
+   403
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "denied: unpublished grade",
+  "status": 404,
+  "expected": [
+   403,
+   404
+  ],
+  "pass": true
+ },
+ {
+  "role": "LEC",
+  "check": "publish grade",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "LEC",
+  "check": "change published grade without reason refused",
+  "status": 422,
+  "expected": [
+   422
+  ],
+  "pass": true
+ },
+ {
+  "role": "LEC",
+  "check": "change published grade with reason",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "LEC",
+  "check": "course grade summary",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "LEC",
+  "check": "export grades CSV",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "LEC",
+  "check": "denied: user list",
+  "status": 403,
+  "expected": [
+   403
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "view published grade",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "view attendance",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "view announcements",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "view calendar",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "view notifications",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "search",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "edit own profile",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "download own data",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "list own sessions",
+  "status": 200,
+  "expected": [
+   200
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "denied: create course",
+  "status": 403,
+  "expected": [
+   403
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "denied: user list",
+  "status": 403,
+  "expected": [
+   403
+  ],
+  "pass": true
+ },
+ {
+  "role": "PA",
+  "check": "sign out",
+  "status": 200,
+  "expected": [
+   200,
+   204
+  ],
+  "pass": true
+ },
+ {
+  "role": "PA",
+  "check": "session unusable after sign out",
+  "status": 401,
+  "expected": [
+   401
+  ],
+  "pass": true
+ },
+ {
+  "role": "UA",
+  "check": "sign out",
+  "status": 200,
+  "expected": [
+   200,
+   204
+  ],
+  "pass": true
+ },
+ {
+  "role": "UA",
+  "check": "session unusable after sign out",
+  "status": 401,
+  "expected": [
+   401
+  ],
+  "pass": true
+ },
+ {
+  "role": "DA",
+  "check": "sign out",
+  "status": 200,
+  "expected": [
+   200,
+   204
+  ],
+  "pass": true
+ },
+ {
+  "role": "DA",
+  "check": "session unusable after sign out",
+  "status": 401,
+  "expected": [
+   401
+  ],
+  "pass": true
+ },
+ {
+  "role": "LEC",
+  "check": "sign out",
+  "status": 200,
+  "expected": [
+   200,
+   204
+  ],
+  "pass": true
+ },
+ {
+  "role": "LEC",
+  "check": "session unusable after sign out",
+  "status": 401,
+  "expected": [
+   401
+  ],
+  "pass": true
+ },
+ {
+  "role": "TA",
+  "check": "sign out",
+  "status": 200,
+  "expected": [
+   200,
+   204
+  ],
+  "pass": true
+ },
+ {
+  "role": "TA",
+  "check": "session unusable after sign out",
+  "status": 401,
+  "expected": [
+   401
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "sign out",
+  "status": 200,
+  "expected": [
+   200,
+   204
+  ],
+  "pass": true
+ },
+ {
+  "role": "STU",
+  "check": "session unusable after sign out",
+  "status": 401,
+  "expected": [
+   401
+  ],
+  "pass": true
+ }
+]
