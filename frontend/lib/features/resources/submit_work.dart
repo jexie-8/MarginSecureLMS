@@ -19,40 +19,42 @@ Future<bool> submitAssignmentWork(
   final content = await showDialog<String>(
     context: context,
     barrierDismissible: false,
-    builder: (context) => AlertDialog(
-      title: Text(title.isEmpty ? 'Submit work' : 'Submit $title'),
-      content: SizedBox(
-        width: 520,
-        child: TextField(
-          controller: controller,
-          minLines: 6,
-          maxLines: 12,
-          decoration: const InputDecoration(
-            labelText: 'Written response',
-            alignLabelWithHint: true,
-            helperText:
-                'Your response is submitted securely to your instructor.',
+    builder: (context) => OwnsControllers(
+      controllers: [controller],
+      child: AlertDialog(
+        title: Text(title.isEmpty ? 'Submit work' : 'Submit $title'),
+        content: SizedBox(
+          width: 520,
+          child: TextField(
+            controller: controller,
+            minLines: 6,
+            maxLines: 12,
+            decoration: const InputDecoration(
+              labelText: 'Written response',
+              alignLabelWithHint: true,
+              helperText:
+                  'Your response is submitted securely to your instructor.',
+            ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Submit work'),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.pop(context, '__FILES__'),
+            icon: const Icon(Icons.attach_file),
+            label: const Text('Attach files'),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        ElevatedButton(
-          onPressed: () => Navigator.pop(context, controller.text.trim()),
-          child: const Text('Submit work'),
-        ),
-        OutlinedButton.icon(
-          onPressed: () => Navigator.pop(context, '__FILES__'),
-          icon: const Icon(Icons.attach_file),
-          label: const Text('Attach files'),
-        ),
-      ],
     ),
   );
-  controller.dispose();
   if (content == null || !context.mounted) return false;
   final path =
       '${AppConfig.apiPrefix}/assignments/${assignment['id']}/submissions';

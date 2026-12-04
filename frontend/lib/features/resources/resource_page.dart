@@ -319,28 +319,30 @@ class _ResourcePageState extends State<ResourcePage> {
         final reason = TextEditingController();
         final value = await showDialog<String>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Keep this record'),
-            content: TextField(
-              controller: reason,
-              autofocus: true,
-              maxLength: 500,
-              decoration: const InputDecoration(labelText: 'Reason'),
+          builder: (dialogContext) => OwnsControllers(
+            controllers: [reason],
+            child: AlertDialog(
+              title: const Text('Keep this record'),
+              content: TextField(
+                controller: reason,
+                autofocus: true,
+                maxLength: 500,
+                decoration: const InputDecoration(labelText: 'Reason'),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () =>
+                      Navigator.pop(dialogContext, reason.text.trim()),
+                  child: const Text('Place hold'),
+                ),
+              ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Cancel'),
-              ),
-              ElevatedButton(
-                onPressed: () =>
-                    Navigator.pop(dialogContext, reason.text.trim()),
-                child: const Text('Place hold'),
-              ),
-            ],
           ),
         );
-        reason.dispose();
         if (value == null || value.isEmpty) return;
         await api.post(path, body: {'reason': value});
       }
@@ -421,71 +423,71 @@ class _ResourcePageState extends State<ResourcePage> {
     final data = await showDialog<Map<String, dynamic>>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: const Text('Grade submission'),
-        content: SizedBox(
-          width: 520,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: score,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Score'),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: feedback,
-                minLines: 4,
-                maxLines: 8,
-                decoration: const InputDecoration(
-                  labelText: 'Instructor feedback',
-                  alignLabelWithHint: true,
+      builder: (context) => OwnsControllers(
+        controllers: [score, feedback, reason],
+        child: AlertDialog(
+          title: const Text('Grade submission'),
+          content: SizedBox(
+            width: 520,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: score,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Score'),
                 ),
-              ),
-              if (published) ...[
                 const SizedBox(height: 14),
                 TextField(
-                  controller: reason,
-                  minLines: 2,
-                  maxLines: 4,
+                  controller: feedback,
+                  minLines: 4,
+                  maxLines: 8,
                   decoration: const InputDecoration(
-                    labelText: 'Reason for changing the published grade',
-                    helperText:
-                        'Required. The previous and updated values will be retained in grade history.',
+                    labelText: 'Instructor feedback',
                     alignLabelWithHint: true,
                   ),
                 ),
+                if (published) ...[
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: reason,
+                    minLines: 2,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      labelText: 'Reason for changing the published grade',
+                      helperText:
+                          'Required. The previous and updated values will be retained in grade history.',
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final value = double.tryParse(score.text);
+                if (value != null &&
+                    value >= 0 &&
+                    (!published || reason.text.trim().isNotEmpty)) {
+                  Navigator.pop(context, {
+                    'score': value,
+                    'feedback': feedback.text.trim(),
+                    if (published) 'change_reason': reason.text.trim(),
+                  });
+                }
+              },
+              child: const Text('Save grade'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final value = double.tryParse(score.text);
-              if (value != null &&
-                  value >= 0 &&
-                  (!published || reason.text.trim().isNotEmpty)) {
-                Navigator.pop(context, {
-                  'score': value,
-                  'feedback': feedback.text.trim(),
-                  if (published) 'change_reason': reason.text.trim(),
-                });
-              }
-            },
-            child: const Text('Save grade'),
-          ),
-        ],
       ),
     );
-    score.dispose();
-    feedback.dispose();
-    reason.dispose();
     if (data == null) return;
     try {
       await api.put(

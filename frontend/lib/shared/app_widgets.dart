@@ -493,3 +493,33 @@ class ScrollableNavigationRail extends StatelessWidget {
     ),
   );
 }
+
+/// Owns the text controllers of a dialog and disposes them when the dialog
+/// leaves the tree. Disposing them right after `await showDialog` is too early:
+/// the dialog is still animating closed and builds its fields again.
+class OwnsControllers extends StatefulWidget {
+  const OwnsControllers({
+    super.key,
+    required this.controllers,
+    required this.child,
+  });
+
+  final List<TextEditingController> controllers;
+  final Widget child;
+
+  @override
+  State<OwnsControllers> createState() => _OwnsControllersState();
+}
+
+class _OwnsControllersState extends State<OwnsControllers> {
+  @override
+  void dispose() {
+    for (final controller in widget.controllers) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

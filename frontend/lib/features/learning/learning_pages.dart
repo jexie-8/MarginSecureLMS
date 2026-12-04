@@ -313,12 +313,13 @@ class _LearningToolPageState extends State<LearningToolPage> {
         item['name'] ??
         item['_type'] ??
         'Item';
-    final subtitle =
-        item['body'] ??
-        item['description'] ??
-        item['message'] ??
-        item['course_code'] ??
-        '';
+    final subtitle = widget.section == 'attendance'
+        ? _attendanceSummary(item)
+        : item['body'] ??
+              item['description'] ??
+              item['message'] ??
+              item['course_code'] ??
+              '';
     final rawDate =
         item['starts_at'] ??
         item['held_at'] ??
@@ -357,6 +358,21 @@ class _LearningToolPageState extends State<LearningToolPage> {
             : null,
       ),
     );
+  }
+
+  /// The course, plus the signed-in student's own mark for the session.
+  String _attendanceSummary(Map<String, dynamic> item) {
+    final course = item['course_name']?.toString() ?? '';
+    if (!context.read<SessionController>().user!.isStudent) return course;
+    final records = item['records'];
+    final record = records is List && records.isNotEmpty ? records.first : null;
+    final status = record is Map ? record['status']?.toString() ?? '' : '';
+    return [
+      if (course.isNotEmpty) course,
+      status.isEmpty
+          ? 'Not recorded'
+          : '${status[0].toUpperCase()}${status.substring(1)}',
+    ].join(' · ');
   }
 
   IconData _icon() => switch (widget.section) {

@@ -71,6 +71,11 @@ def setup():
     global COURSES, A_ASSIGN, B_COURSE, B_ASSIGN, A_USERS
     COURSES = {c['code']: c['id'] for c in L1.get(API + '/courses').json()['data']}
     A_ASSIGN = L1.get(API + '/assignments').json()['data']
+    # Latest due date first, so [0] is a course's assignment that is still open.
+    A_ASSIGN.sort(key=lambda a: a.get('due_at') or '9999', reverse=True)
+    now = time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime())
+    newest = next(a for a in A_ASSIGN if a['course_id'] == COURSES['SEC101'])
+    assert (newest.get('due_at') or '9999') > now, 'Demo due dates have passed: run deploy/local/start.ps1 -LocalOnly -Seed'
     B_COURSE = BL.get(API + '/courses').json()['data'][0]['id']
     B_ASSIGN = BL.get(API + '/assignments').json()['data'][0]['id']
     A_USERS = {u['email']: u['id'] for u in UA.get(API + '/users').json()['data']}
@@ -567,7 +572,7 @@ def input_validation():
     r = up(S1, '/profile/avatar', 'ok.png', 'image/png', png, 'avatar')
     R.check('WSTG-BUSL-09', 'A genuine small PNG avatar is accepted', r.status == 200, detail_bad=f'HTTP {r.status} {r.text[:100]}', severity='low')
     # submission file upload
-    a101 = [a for a in A_ASSIGN if a['course_id'] == COURSES['SEC101']][1]['id']
+    a101 = [a for a in A_ASSIGN if a['course_id'] == COURSES['SEC101']][0]['id']
     r = S1.request('POST', API + f'/assignments/{a101}/submissions', files={'files[]': ('virus.txt', 'text/plain', EICAR)})
     R.check('WSTG-BUSL-09', 'Virus-containing submission file is refused', r.status in (400, 422), detail_bad=f'HTTP {r.status} {r.text[:100]}', severity='high')
     r = S1.request('POST', API + f'/assignments/{a101}/submissions', files={'files[]': ('../../evil.php', 'text/plain', b'hello')})

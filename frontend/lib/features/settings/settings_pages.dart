@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
@@ -22,7 +23,7 @@ class ProfilePage extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Sign out?'),
         content: const Text(
-          'Your locally cached course information will be cleared from this browser.',
+          'Your locally cached course information will be cleared from this ${kIsWeb ? 'browser' : 'device'}.',
         ),
         actions: [
           TextButton(
@@ -279,8 +280,9 @@ class ProfilePage extends StatelessWidget {
         account,
         const SizedBox(height: 18),
         const PrivacyCard(),
-        const SizedBox(height: 18),
-        const ActiveSessionsCard(),
+        // Browser sessions only exist for the web app; the API refuses a
+        // mobile token here, so the card would only show an error.
+        if (kIsWeb) ...const [SizedBox(height: 18), ActiveSessionsCard()],
       ],
     );
   }
@@ -332,42 +334,44 @@ class _ActiveSessionsCardState extends State<ActiveSessionsCard> {
     final value = await showDialog<String>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Revoke this session?'),
-        content: SizedBox(
-          width: 480,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'The selected browser will be signed out. Enter your current password to continue.',
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: password,
-                obscureText: true,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  labelText: 'Current password',
+      builder: (dialogContext) => OwnsControllers(
+        controllers: [password],
+        child: AlertDialog(
+          title: const Text('Revoke this session?'),
+          content: SizedBox(
+            width: 480,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'The selected browser will be signed out. Enter your current password to continue.',
                 ),
-              ),
-            ],
+                const SizedBox(height: 16),
+                TextField(
+                  controller: password,
+                  obscureText: true,
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Current password',
+                  ),
+                ),
+              ],
+            ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(dialogContext, password.text),
+              child: const Text('Revoke session'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(dialogContext, password.text),
-            child: const Text('Revoke session'),
-          ),
-        ],
       ),
     );
-    password.dispose();
     if (value == null || value.isEmpty || !mounted) return;
     try {
       await context.read<ApiClient>().delete(
