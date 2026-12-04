@@ -97,7 +97,10 @@ services:
       - db-ca:/ca
 
   db:
-    image: postgres:17.12-alpine3.24
+    build:
+      context: .
+      dockerfile: db.Dockerfile
+    image: margin-db:local
     restart: unless-stopped
     depends_on:
       certs:
@@ -160,7 +163,10 @@ services:
     command: ["php", "artisan", "schedule:work"]
 
   waf:
-    image: owasp/modsecurity-crs:4.30.0-nginx-202611190211
+    build:
+      context: .
+      dockerfile: waf.Dockerfile
+    image: margin-waf:local
     restart: unless-stopped
     depends_on:
       - app

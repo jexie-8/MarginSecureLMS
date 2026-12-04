@@ -127,7 +127,10 @@ if ($RebuildWeb -or -not (Test-Path $webIndex)) {
 Write-Host 'Starting the database ...'
 Invoke-Compose up -d --build db
 Write-Host 'Building the application image ...'
-Invoke-Compose build app
+Invoke-Compose build app waf
+# The image runs as www-data. Volumes made by an older root-based image keep
+# their old owners, so hand them over once (does nothing on a fresh volume).
+Invoke-Compose run --rm --no-deps --user root --entrypoint chown app -R www-data:www-data /var/lib/clamav /var/www/html/storage/app/private
 Write-Host 'Running migrations ...'
 Invoke-Compose run --rm migrate
 
