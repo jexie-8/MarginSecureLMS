@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/app_config.dart';
 import '../../core/auth/session_controller.dart';
@@ -753,12 +754,24 @@ class _MfaSetupDialogState extends State<MfaSetupDialog> {
     }
   }
 
+  /// Administrators cannot turn MFA off once it is on.
+  bool get _locked =>
+      widget.enabled &&
+      (context.read<SessionController>().user?.requiresMfa ?? false);
+
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: const Text('Multi-factor authentication'),
     content: SizedBox(
       width: 560,
-      child: widget.enabled
+      child: _locked
+          ? const Text(
+              'MFA is enabled. Administrator accounts must keep it on. '
+              'If you lose your authenticator, use a recovery code or ask the '
+              'server operator to reset it.',
+            )
+          : widget.enabled
           ? Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -800,7 +813,7 @@ class _MfaSetupDialogState extends State<MfaSetupDialog> {
                 Text(
                   secret == null
                       ? 'Confirm your current password to begin MFA setup.'
-                      : 'Add this secret or setup address to your authenticator app, then enter its 6-digit code.',
+                      : 'Scan the code with your authenticator app, or type the secret into it, then enter its 6-digit code.',
                 ),
                 const SizedBox(height: 12),
                 if (secret == null) ...[
@@ -814,6 +827,20 @@ class _MfaSetupDialogState extends State<MfaSetupDialog> {
                     ),
                   ),
                 ] else ...[
+                  if (uri != null) ...[
+                    Center(
+                      child: SizedBox(
+                        width: 180,
+                        height: 180,
+                        child: QrImageView(
+                          data: uri!,
+                          backgroundColor: Colors.white,
+                          semanticsLabel: 'Authenticator setup QR code',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   SelectableText('Secret: ${secret ?? 'Unavailable'}'),
                   if (uri != null) SelectableText(uri!),
                   const SizedBox(height: 14),
@@ -830,7 +857,9 @@ class _MfaSetupDialogState extends State<MfaSetupDialog> {
             ),
     ),
     actions: [
-      if (widget.enabled)
+      if (_locked)
+        const SizedBox.shrink()
+      else if (widget.enabled)
         ElevatedButton(
           onPressed: busy || password.text.isEmpty ? null : _disable,
           style: ElevatedButton.styleFrom(
@@ -852,7 +881,13 @@ class _MfaSetupDialogState extends State<MfaSetupDialog> {
         ),
       TextButton(
         onPressed: () => Navigator.pop(context, recovery.isNotEmpty),
-        child: Text(widget.enabled || recovery.isEmpty ? 'Cancel' : 'Done'),
+        child: Text(
+          _locked
+              ? 'Close'
+              : widget.enabled || recovery.isEmpty
+              ? 'Cancel'
+              : 'Done',
+        ),
       ),
     ],
   );

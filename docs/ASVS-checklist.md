@@ -2,7 +2,7 @@
 
 **Reference standard:** OWASP Application Security Verification Standard (ASVS) 5.0, organised by its chapters.
 **Target level:** Level 1 for every chapter, with Level 2 items noted where the app already meets them.
-**Date of assessment:** 2026-11-23 against the code. **Updated 2026-11-25** against the running local Docker deployment (`deploy/local/`: Cloudflare quick tunnel -> ModSecurity/OWASP CRS firewall -> app -> PostgreSQL) and the OWASP WSTG retest (`docs/security-testing/vulnerability-log.md`). **Updated 2026-12-03:** dependency routine live on GitHub, personal-data inventory written (`docs/data-inventory.md`), risk register re-scored (on 2026-12-04 moved to `docs/Margin LMS Risk Register.xlsx`, 36 risks); no partly met items remain. AWS (`copilot/`) is no longer the deployment target; its files remain in the repository for reference.
+**Date of assessment:** 2026-11-23 against the code. **Updated 2026-11-25** against the running local Docker deployment (`deploy/local/`: Cloudflare quick tunnel -> ModSecurity/OWASP CRS firewall -> app -> PostgreSQL) and the OWASP WSTG retest (`docs/security-testing/vulnerability-log.md`). **Updated 2026-12-03:** dependency routine live on GitHub, personal-data inventory written (`docs/data-inventory.md`), risk register re-scored (on 2026-12-04 moved to `docs/Margin LMS Risk Register.xlsx`, 36 risks); no partly met items remain. **Updated 2026-12-05:** MFA mandatory for administrator roles, encrypted backups added, retest. AWS is no longer the deployment target and its files were removed from the repository.
 
 This checklist is organised by ASVS chapter rather than by individual requirement number, so each row can be checked against the official document and the evidence file. It records what the code does today, including gaps. It is a design and code assessment, not a certification: the "Verified by test" column says whether an automated test covers the control.
 
@@ -89,7 +89,7 @@ This checklist is organised by ASVS chapter rather than by individual requiremen
 | Password change requires the current password | ✅ | `current_password:web` rule | Yes |
 | Password reset by time-limited emailed link | ✅ | Laravel broker, 60-minute expiry (`config/auth.php`); same response whether or not the email exists | Yes |
 | Password reset ends existing sessions | ✅ | Fixed 2026-11-23 in `PasswordResetController` | Yes (`PasswordResetSessionRevocationTest`) |
-| Multi-factor authentication available | ✅ | TOTP available to every role (students, lecturers, teaching assistants, administrators) on web and mobile; once enrolled, both login flows require the second factor. Enrolment needs the current password; 8 one-time recovery codes stored hashed. Enrolment is optional (accepted gap: ASVS Level 2 6.3.3 asks for mandatory MFA) | Yes (`SecurityHardeningTest`, `MobileTokenAuthenticationTest` per role; Flutter `mfa_all_roles_test.dart`; live: `deploy_smoke.py` DEPLOY-MFA) |
+| Multi-factor authentication available | ✅ | TOTP available to every role (students, lecturers, teaching assistants, administrators) on web and mobile; once enrolled, both login flows require the second factor. Enrolment needs the current password; 8 one-time recovery codes stored hashed. Mandatory for platform, university and department administrators (2026-12-05): until enrolled they can only set it up, and they cannot switch it off. Optional for lecturers, teaching assistants and students (accepted gap: ASVS Level 2 6.3.3 asks for mandatory MFA) | Yes (`SecurityHardeningTest`, `AdminMfaEnforcementTest`, `MobileTokenAuthenticationTest` per role; Flutter `mfa_all_roles_test.dart`, `admin_mfa_enrolment_test.dart`; live: `deploy_smoke.py` DEPLOY-MFA, `role_test.py`) |
 | A used TOTP code cannot be replayed within its time window | ✅ | `MfaVerifier` remembers each accepted 30-second step for 3 minutes | Yes (`AccountProtectionGapsTest`) |
 | No default or demo accounts in production | ✅ | `DatabaseSeeder` throws in production | Yes |
 
@@ -173,15 +173,15 @@ This checklist is organised by ASVS chapter rather than by individual requiremen
 | Users told how their data is handled (privacy notice) | ✅ | Public `GET /api/v1/privacy-notice`; shown on the login page and in Settings (`PrivacyController`, `privacy_pages.dart`) | Yes (`PrivacyFeaturesTest`, `privacy_dialogs_test.dart`) |
 | Users can obtain a copy of their own data | ✅ | `POST /api/v1/profile/export`: password-confirmed, rate-limited, own data only, audited | Yes (`PrivacyFeaturesTest`) |
 | Data encrypted at rest in the database | ✅ | The database volume lives in Docker Desktop's WSL2 disk image on drive C:, which is BitLocker-encrypted (checked 2026-11-25: `System.Volume.BitLockerProtection` = 1, on). There is no tablespace or column encryption beyond the secrets in V11 (`mfa_secret`, recovery codes, sessions). Residual risk: full-disk encryption protects a powered-off or stolen disk, not a running PC; anyone with administrator access to the running machine can read the volume | Owner check (Windows volume property) |
-| Uploaded files encrypted at rest | ✅ | `app-files` Docker volume on the same BitLocker-encrypted disk; same residual risk as the database | Owner check |
+| Uploaded files encrypted at rest | ✅ | `app-files` Docker volume on the same BitLocker-encrypted disk; same residual risk as the database. Daily backups of both are encrypted with AES-256 (GnuPG) before they are copied off the host, and restores are tested (2026-12-05) | Owner check; `backup.ps1 -Verify` |
 
 ## V15 Secure Coding and Architecture
 
 | Control | Status | Evidence | Verified by test |
 |---|---|---|---|
 | Dependency versions pinned | ✅ | `composer.lock`, `pubspec.lock` | n/a |
-| Automated tests for security rules | ✅ | 169 backend tests (822 assertions) covering authentication, authorisation, sessions, RLS and the WSTG fixes; run with `php artisan test -c phpunit.margin.xml` | Yes |
-| Security testing with findings tracked to a fix and a retest | ✅ | OWASP WSTG run (194 checks: 181 pass, 0 fail, 13 info on the 2026-11-27 retest); 15 findings in `docs/security-testing/vulnerability-log.md`, all fixed and retested (V-01 to V-06 and V-09 to V-14 with regression tests) | Yes |
+| Automated tests for security rules | ✅ | 176 backend tests (1260 assertions) covering authentication, authorisation, sessions, RLS and the WSTG fixes; run with `php artisan test -c phpunit.margin.xml` | Yes |
+| Security testing with findings tracked to a fix and a retest | ✅ | OWASP WSTG run (195 checks: 182 pass, 0 fail, 13 info on the 2026-12-05 retest); 17 findings in `docs/security-testing/vulnerability-log.md`, all fixed and retested (V-01 to V-06 and V-09 to V-14 with regression tests) | Yes |
 | Documented threat model and risk register | ✅ | Report sections 2.3 and 4.2: data flow diagram (Figure 3); risk register in `docs/Margin LMS Risk Register.xlsx` (course template): 36 risks R001 to R036 with owner, STRIDE category, inherent and residual impact and likelihood, response, control evidence, ASVS/Top 10/WSTG/ISO 27001 mapping and risk target; risk matrix before and after controls (Figure 4) and register overview (Figure 5) | n/a |
 
 ## V16 Security Logging and Error Handling
@@ -202,7 +202,7 @@ This checklist is organised by ASVS chapter rather than by individual requiremen
 |---|---|---|---|
 | WebRTC | ➖ | Not used | n/a |
 
-## Gaps to close (updated 2026-12-03)
+## Gaps to close (updated 2026-12-05)
 
 None open. Closed on 2026-12-03: the dependency routine runs on GitHub (V13), the personal-data inventory (V14) and the re-scored risk register (V15).
 
@@ -210,5 +210,5 @@ Closed on 2026-11-25: live HTTPS check over the tunnel URL (V12), archive inspec
 
 ### Accepted gaps
 
-- **MFA is optional** (V6, ASVS Level 2 6.3.3): every role can enrol and is then always challenged, but enrolment is not forced, so a user who never enrols signs in with a password only (still protected by the password policy, breached-password check, login throttling and session limits).
+- **MFA is optional for non-administrators** (V6, ASVS Level 2 6.3.3): administrators must enrol; lecturers, teaching assistants and students can, and are then always challenged, but one who never enrols signs in with a password only (still protected by the password policy, breached-password check, login throttling and session limits).
 - **Plain HTTP inside the Docker network** (V12, Level 2): `cloudflared -> waf -> app` on the same PC.

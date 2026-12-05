@@ -133,9 +133,27 @@ class Client:
     def csrf(self):
         return self.request('GET', '/sanctum/csrf-cookie')
 
-    def login(self, email, password):
+    def login(self, email, password, enrol=True):
+        """Sign in. An administrator is also taken through MFA (see admin_mfa.py)."""
+        import admin_mfa
         self.csrf()
-        return self.post('/api/v1/login', {'email': email, 'password': password})
+        r = self.post('/api/v1/login', {'email': email, 'password': password})
+        if r.status == 202 and email in admin_mfa.SECRETS:
+            return self.post('/api/v1/mfa/challenge', {'code': admin_mfa.fresh_code(email)})
+        user = (r.json() or {}).get('user') if r.status == 200 else None
+        if enrol and user and not user.get('mfa_enabled') and str(user.get('role', '')).endswith('_admin'):
+            done = self.enrol_mfa(email, password)
+            if done.status != 200:
+                return done
+        return r
+
+    def enrol_mfa(self, email, password):
+        import admin_mfa
+        r = self.post('/api/v1/mfa/setup', {'password': password})
+        if r.status != 200:
+            return r
+        admin_mfa.SECRETS[email] = r.json()['secret']
+        return self.post('/api/v1/mfa/confirm', {'code': admin_mfa.fresh_code(email)})
 
     def api(self, path):
         return '/api/v1' + path

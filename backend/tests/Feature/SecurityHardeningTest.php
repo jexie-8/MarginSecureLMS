@@ -216,6 +216,7 @@ class SecurityHardeningTest extends TestCase
         $administrator = User::factory()->role($role)->create([
             'password' => Hash::make($password),
         ]);
+        $administrator->forceFill(['mfa_confirmed_at' => null])->save();
 
         $this->withSession([])->withHeaders($this->spaHeaders)->actingAs($administrator)
             ->postJson('/api/v1/mfa/setup')
@@ -252,10 +253,15 @@ class SecurityHardeningTest extends TestCase
             'event' => 'mfa.recovery_code_used',
         ]);
 
-        $this->withHeaders($this->spaHeaders)->deleteJson('/api/v1/mfa', [
-            'password' => $password,
-        ])->assertOk();
-        $this->assertNull($administrator->fresh()->mfa_confirmed_at);
+        $disable = $this->withHeaders($this->spaHeaders)->deleteJson('/api/v1/mfa', ['password' => $password]);
+        if ($administrator->requiresMfa()) {
+            // Administrators may not switch their second factor off.
+            $disable->assertForbidden();
+            $this->assertNotNull($administrator->fresh()->mfa_confirmed_at);
+        } else {
+            $disable->assertOk();
+            $this->assertNull($administrator->fresh()->mfa_confirmed_at);
+        }
     }
 
     public function test_required_malware_scanning_fails_closed_when_scanner_is_unavailable(): void

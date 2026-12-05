@@ -46,7 +46,7 @@ class PrivacyController extends Controller
                 ],
                 [
                     'title' => 'How long we keep your data',
-                    'body' => 'Account and academic data are kept while your account is active. Contact the address below if you believe data is held for longer than it should be.',
+                    'body' => 'Account and academic data are kept while your account is active. Encrypted backups are kept off the server for recovery; deleted data stays in them until 14 newer backups have replaced them. Contact the address below if you believe data is held for longer than it should be.',
                 ],
                 [
                     'title' => 'Your rights',

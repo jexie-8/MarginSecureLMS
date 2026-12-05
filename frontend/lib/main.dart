@@ -14,6 +14,7 @@ import 'core/network/api_client.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
 import 'features/auth/auth_pages.dart';
+import 'features/auth/mfa_enrolment_page.dart';
 import 'features/shell/app_shell.dart';
 import 'features/learning/learning_pages.dart';
 import 'shared/state_pages.dart';
@@ -68,8 +69,14 @@ class _MarginAppState extends State<MarginApp> {
       if (status == SessionState.signedOut) {
         return isPublic ? null : '/login';
       }
-      if (status == SessionState.signedIn &&
-          (isPublic || location == '/splash' || location == '/startup-error')) {
+      // An administrator without MFA can only set it up (the API enforces it).
+      if (widget.session.user?.mustEnrolMfa ?? false) {
+        return location == '/mfa-enrol' ? null : '/mfa-enrol';
+      }
+      if (isPublic ||
+          location == '/splash' ||
+          location == '/startup-error' ||
+          location == '/mfa-enrol') {
         return '/app/dashboard';
       }
       return null;
@@ -82,6 +89,7 @@ class _MarginAppState extends State<MarginApp> {
         builder: (_, __) => StartupErrorPage(onRetry: widget.session.bootstrap),
       ),
       GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
+      GoRoute(path: '/mfa-enrol', builder: (_, __) => const MfaEnrolmentPage()),
       GoRoute(
         path: '/forgot-password',
         builder: (_, __) => const ForgotPasswordPage(),

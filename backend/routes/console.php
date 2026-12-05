@@ -1,7 +1,10 @@
 <?php
 
 use App\Models\AuditLog;
+use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Foundation\Inspiring;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
@@ -9,6 +12,25 @@ use Illuminate\Support\Facades\Schedule;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+// For a lost authenticator and lost recovery codes. Only someone with access to
+// the server can run it; the user is signed out everywhere and, if they are an
+// administrator, has to enrol again at the next sign-in.
+Artisan::command('margin:mfa-reset {email}', function (AuditLogger $audit) {
+    $user = User::query()->where('email', $this->argument('email'))->first();
+    if ($user === null) {
+        $this->error('No user with that email address.');
+
+        return 1;
+    }
+    $user->forceFill(['mfa_secret' => null, 'mfa_recovery_codes' => null, 'mfa_confirmed_at' => null])->save();
+    $user->tokens()->delete();
+    DB::table('sessions')->where('user_id', $user->id)->delete();
+    $audit->record(null, 'mfa.reset_by_operator', $user, [], Request::create('/', 'POST'));
+    $this->info("MFA removed for {$user->email}. All their sessions were ended.");
+
+    return 0;
+})->purpose('Remove a user\'s MFA enrolment (lost device)');
 
 Artisan::command('audit:prune', function (): void {
     // Never shorter than 30 days, matching the database function's own floor.

@@ -1,0 +1,4 @@
+# Shell scripts and container config run inside Linux containers: always LF.
+*.sh text eol=lf
+deploy/local/pg_hba.conf text eol=lf
+deploy/local/nginx.conf text eol=lf

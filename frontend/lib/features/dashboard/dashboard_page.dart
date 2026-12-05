@@ -574,7 +574,7 @@ class _RecentCard extends StatelessWidget {
         item['enrolled_at'];
     final date = DateTime.tryParse(raw?.toString() ?? '')?.toLocal();
     final parts = [
-      if (course != null) course,
+      ?course,
       if (date != null) DateFormat('MMM d, y · h:mm a').format(date),
     ];
     return parts.isEmpty ? 'Margin LMS' : parts.join(' · ');

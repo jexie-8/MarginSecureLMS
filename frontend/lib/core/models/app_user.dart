@@ -30,6 +30,11 @@ class AppUser {
   final String? avatarUrl;
   final bool mfaEnabled;
 
+  /// Administrators may not use the system without a second factor.
+  bool get requiresMfa =>
+      isPlatformAdmin || isUniversityAdmin || isDepartmentAdmin;
+  bool get mustEnrolMfa => requiresMfa && !mfaEnabled;
+
   bool get isStudent => role == 'student';
   bool get isInstructor =>
       role == 'instructor' ||

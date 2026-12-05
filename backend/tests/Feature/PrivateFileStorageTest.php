@@ -153,9 +153,6 @@ class PrivateFileStorageTest extends TestCase
 
     public function test_production_configuration_points_uploads_at_s3(): void
     {
-        $manifest = file_get_contents(base_path('../copilot/api/manifest.yml'));
-        $this->assertMatchesRegularExpression('/FILESYSTEM_DISK:\s*s3/', $manifest);
-
         $env = file_get_contents(base_path('.env.production.example'));
         $this->assertMatchesRegularExpression('/^FILESYSTEM_DISK=s3\r?$/m', $env);
     }

@@ -108,6 +108,13 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Reloads the signed-in user, for example after enrolling in MFA.
+  Future<void> refreshUser() async {
+    final json = await api.get('${AppConfig.apiPrefix}/me');
+    user = AppUser.fromJson((json as Map<String, dynamic>)['user']);
+    notifyListeners();
+  }
+
   Future<void> _acceptSignIn(Map<String, dynamic> json) async {
     if (_tokens != null) {
       final token = json['token']?.toString();

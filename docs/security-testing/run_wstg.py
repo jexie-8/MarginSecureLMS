@@ -19,6 +19,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from wstg_lib import Client, Report, env_value  # noqa: E402
+import admin_mfa
 
 R = Report()
 PW = env_value('MARGIN_SEED_ADMIN_PASSWORD')
@@ -56,8 +57,29 @@ def clear_throttle():
 
 
 # ============================================================================
+def admin_without_mfa():
+    c = Client('direct')
+    assert c.login('admin@margin.test', PW, enrol=False).status == 200
+    routes = json.load(open(os.path.join(HERE, 'routes.json'), encoding='utf-8'))
+    reached, tried = [], 0
+    for rt in routes:
+        uri = '/' + rt['uri']
+        if 'Authenticate:sanctum' not in ' '.join(rt['middleware']) or uri.endswith(('/me', '/logout', '/mfa/setup', '/mfa/confirm')):
+            continue
+        method = rt['method'].split('|')[0]
+        resp = c.request(method, re.sub(r'\{[^}]+\}', '1', uri), json_body={} if method != 'GET' else None)
+        tried += 1
+        if resp.status != 403 or 'mfa_enrolment_required' not in resp.text:
+            reached.append((method, uri, resp.status))
+    R.check('WSTG-ATHZ-02', f'Administrator without MFA is refused on all {tried} other authenticated routes',
+            tried > 50 and not reached, detail_bad=str(reached[:5]), severity='critical')
+    c.post(API + '/logout')
+    clear_throttle()
+
+
 def setup():
     global S1, S2, L1, TA, DA, UA, PA, BL, BS, BA
+    admin_without_mfa()
     S1 = login('student@margin.test')
     S2 = login('student2@margin.test')
     L1 = login('lecturer@margin.test')
@@ -706,6 +728,7 @@ def _start_cleanup():
 
 def main():
     _start_cleanup()
+    admin_mfa.prepare()
     setup()
     for fn in (info_conf, sessions, authorization, input_validation, client_side_and_limits, waf, infrastructure, identity_authn):
         print(f'\n=== {fn.__name__} ===')

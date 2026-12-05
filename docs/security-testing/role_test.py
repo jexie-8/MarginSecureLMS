@@ -10,12 +10,14 @@ sys.dont_write_bytecode = True
 from wstg_lib import Client, env_value
 from run_wstg import png_bytes
 import cleanup
+import admin_mfa
 
 PW = env_value('MARGIN_SEED_ADMIN_PASSWORD')
 A = '/api/v1'
 RES = []
 made = {}
 since = cleanup.db_now()
+admin_mfa.prepare()
 
 def chk(role, what, r, ok=(200, 201), note=''):
     passed = r.status in ok
@@ -29,7 +31,11 @@ def data(r):
 
 def login(email, role):
     c = Client('waf')
-    chk(role, 'sign in', c.login(email, PW), (200,))
+    chk(role, 'sign in', c.login(email, PW, enrol=False), (200,))
+    if role in ('PA', 'UA', 'DA'):
+        chk(role, 'denied: anything before MFA is set up', c.get(A + '/users'), (403,))
+        chk(role, 'set up MFA', c.enrol_mfa(email, PW), (200,))
+        chk(role, 'denied: switching MFA off', c.delete(A + '/mfa', json_body={'password': PW}), (403,))
     m = chk(role, 'own profile (/me)', c.get(A + '/me'), (200,))
     d = data(m); c.me = d.get('user', d)
     return c

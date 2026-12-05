@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  *
  * RLS never applies to PostgreSQL superusers. The runtime database account
  * used in production must therefore NOT be a superuser (see the margin_app
- * role created below, and copilot/README.md).
+ * role created below, and deploy/local/db-init.sh).
  */
 return new class extends Migration
 {
@@ -177,7 +177,7 @@ BEGIN
     CREATE ROLE margin_app NOLOGIN NOSUPERUSER NOBYPASSRLS;
   END IF;
 EXCEPTION WHEN insufficient_privilege THEN
-  RAISE WARNING 'Could not create role margin_app; create it manually (see copilot/README.md).';
+  RAISE WARNING 'Could not create role margin_app; create it manually (see deploy/local/db-init.sh).';
 END
 $$;
 SQL);

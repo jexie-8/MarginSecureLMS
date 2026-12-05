@@ -41,6 +41,13 @@ return Application::configure(basePath: dirname(__DIR__))
             prepend: \App\Http\Middleware\SetDatabaseUserContext::class,
         );
 
+        // An administrator who has not enrolled in MFA is refused before route
+        // bindings run, so they cannot even learn which records exist.
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            prepend: \App\Http\Middleware\RequireAdminMfa::class,
+        );
+
         $middleware->statefulApi();
         $middleware->appendToGroup('api', [
             RequireBrowserContext::class,

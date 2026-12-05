@@ -84,9 +84,11 @@ $defaults = [ordered]@{
   DB_OWNER_PASSWORD          = New-Secret
   DB_RUNTIME_PASSWORD        = New-Secret
   MARGIN_SEED_ADMIN_PASSWORD = "$(New-Secret 12)-Aa1!"
-  # All outgoing email (password resets, announcements) is delivered here.
-  MAIL_ALWAYS_TO             = 'jexie.marano@gmail.com'
-  MAIL_USERNAME              = 'jexie.marano@gmail.com'
+  # Encrypts the backups. Keep a copy somewhere other than this PC: without it
+  # the backups cannot be opened.
+  BACKUP_PASSPHRASE          = New-Secret 32
+  # Where backups are written. A synced folder makes them survive the loss of this PC.
+  BACKUP_DIR                 = if ($env:OneDrive) { Join-Path $env:OneDrive 'MarginBackups' } else { Join-Path $PSScriptRoot 'backups' }
   # Without a domain, Resend only accepts this sender address.
   MAIL_FROM_ADDRESS          = 'onboarding@resend.dev'
 }
@@ -104,9 +106,10 @@ if ($missing.Count -gt 0) {
   }
   Add-Content -Path .env -Value $missing -Encoding ascii
 }
-# Typed in by hand: a Resend API key (mail over HTTPS, the default) or a Gmail
-# app password (only if MAIL_MAILER=smtp and SMTP is not blocked).
-foreach ($name in 'RESEND_API_KEY', 'MAIL_PASSWORD') {
+# Typed in by hand: a Resend API key (mail over HTTPS, the default), the inbox
+# that receives all demo email, and a Gmail address and app password (only if
+# MAIL_MAILER=smtp and SMTP is not blocked).
+foreach ($name in 'RESEND_API_KEY', 'MAIL_ALWAYS_TO', 'MAIL_USERNAME', 'MAIL_PASSWORD') {
   if (-not (Select-String -Path .env -Pattern "^$name=" -Quiet)) {
     Add-Content -Path .env -Value "$name=" -Encoding ascii
   }
@@ -139,6 +142,12 @@ if ($Seed -or -not (Test-Path .seeded)) {
   Invoke-Compose run --rm seed
   Set-Content -Path .seeded -Value (Get-Date -Format o)
 }
+
+# ---- Backups ------------------------------------------------------------------------
+$backupDir = $envValues['BACKUP_DIR']
+New-Item -ItemType Directory -Force $backupDir | Out-Null
+Write-Host "Starting the backup service (writes to $backupDir) ..."
+Invoke-Compose up -d --build backup
 
 # ---- Tunnel address ---------------------------------------------------------------
 $hostName = $null

@@ -10,4 +10,8 @@ Scanner: `aquasec/trivy`, vulnerability database of 4 December 2026, HIGH and CR
 | Tunnel (cloudflared) | 4 (0, 4) | 4 (0, 4) | Vendor image, left unchanged; a newer release is needed |
 | Certificate helper (alpine/openssl) | 9 (0, 9) | 9 (0, 9) | Runs once to create certificates, with no network service; left unchanged |
 
+## Backup image (added 5 December 2026)
+
+The backup image (`deploy/local/backup.Dockerfile`: PostgreSQL 17 Alpine with GnuPG, security updates applied, `gosu` removed, running as an unprivileged user) was scanned on 5 December 2026: no high or critical advisories.
+
 Fixes: the app image applies Debian security updates and removes the compiler and `-dev` packages (`backend/Dockerfile`); the database and firewall images are built from `deploy/local/db.Dockerfile` and `deploy/local/waf.Dockerfile`, which apply the distribution updates.

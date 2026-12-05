@@ -2,10 +2,24 @@
 
 namespace Tests;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Administrators must have MFA, so the administrators that tests create
+        // are already enrolled. Clear mfa_confirmed_at afterwards for one who is not.
+        User::creating(function (User $user): void {
+            if ($user->requiresMfa() && ! array_key_exists('mfa_confirmed_at', $user->getAttributes())) {
+                $user->mfa_confirmed_at = now();
+            }
+        });
+    }
+
     /**
      * In production every request is a fresh process. Inside one test several
      * requests share one application, so the Sanctum guard would remember the

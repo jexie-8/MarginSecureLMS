@@ -31,6 +31,19 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
+    /** Roles that may not use the system without a second factor. */
+    public const MFA_REQUIRED_ROLES = ['platform_admin', 'university_admin', 'department_admin'];
+
+    public function requiresMfa(): bool
+    {
+        return in_array($this->role, self::MFA_REQUIRED_ROLES, true);
+    }
+
+    public function mfaEnrolmentRequired(): bool
+    {
+        return $this->requiresMfa() && $this->mfa_confirmed_at === null;
+    }
+
     /**
      * Get the attributes that should be cast.
      *

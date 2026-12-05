@@ -21,13 +21,37 @@ Docker Desktop running, and the web build (`start.ps1` makes it for you).
 The tunnel address changes whenever the tunnel container is recreated. `start.ps1` reads the new address, saves it in `.env` and restarts the app with it. Run it again if the address stops working.
 
 ## Secrets
-`start.ps1` creates `.env` (git-ignored) with random secrets on first run. You add one value by hand:
+`start.ps1` creates `.env` (git-ignored) with random secrets on first run. You add these values by hand:
+
+* `MAIL_ALWAYS_TO` - the one inbox that receives every email the demo sends (password resets, announcements). It is also shown as the privacy contact.
 
 * `RESEND_API_KEY` - an API key from Resend's free plan (resend.com, no card needed). Sign up with the `MAIL_ALWAYS_TO` inbox: without a domain of its own, Resend only sends from `onboarding@resend.dev` and only to the account's own address, which is fine here because all email goes to `MAIL_ALWAYS_TO` anyway. Without the key, password-reset email is not sent (the user still sees the same neutral reply).
 
 Why not Gmail SMTP: outgoing SMTP ports 465 and 587 are blocked on this PC's network (from Windows as well as from Docker), so mail goes out over HTTPS on port 443 instead. To go back to SMTP where it works, set `MAIL_MAILER=smtp` and `MAIL_PASSWORD` (a Gmail app password) and `MAIL_FROM_ADDRESS` in `.env`.
 
 The demonstration accounts use `MARGIN_SEED_ADMIN_PASSWORD` from `.env`: `student@margin.test`, `lecturer@margin.test`, `university-admin@margin.test`, `admin@margin.test`.
+
+## Backups
+The `backup` service writes one encrypted file whenever the newest backup is 24 hours old (it checks every 15 minutes) and tests a restore of the newest one every 30 days. Each file holds a database dump, the uploaded files, the application key and a manifest, encrypted with AES-256 (GnuPG, which also detects tampering). The 14 newest files are kept.
+
+* **Where:** `BACKUP_DIR` in `.env`; `start.ps1` sets it to `OneDrive\MarginBackups`, so a copy leaves this PC.
+* **Passphrase:** `BACKUP_PASSPHRASE` in `.env`. **Keep a second copy away from this PC** (for example in a password manager). Without it no backup can be opened.
+* **Recovery targets:** recovery point 24 hours (at most one day of changes lost), recovery time 4 hours (rebuild the stack on a replacement PC and restore).
+* **Limit:** backups are only made while Docker and the stack are running.
+
+| Task | Command |
+|---|---|
+| Back up now | `./backup.ps1` |
+| List backups | `./backup.ps1 -List` |
+| Test a restore (changes nothing) | `./backup.ps1 -Verify` (results are added to `restore-tests.log` beside the backups) |
+| Replace the data with a backup | `./backup.ps1 -Restore margin-YYYYMMDD-HHMMSS.tar.gpg`, then `./start.ps1` |
+
+On a replacement PC: clone the repository, put the old `BACKUP_PASSPHRASE` and `BACKUP_DIR` in a new `deploy/local/.env`, run `./start.ps1 -LocalOnly`, restore, and copy the printed `APP_KEY` into `.env` if the script says it differs.
+
+## Administrator two-step sign-in
+Platform, university and department administrators must use an authenticator app: at the first sign-in they can only set it up. If both the authenticator and the recovery codes are lost, whoever runs the server can reset it:
+
+`docker compose exec app php artisan margin:mfa-reset admin@margin.test`
 
 ## Database accounts
 * `margin_owner` owns the tables and runs migrations only.

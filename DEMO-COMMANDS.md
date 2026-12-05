@@ -3,6 +3,7 @@
 Everything here runs in **PowerShell**. Paste one block at a time, in order. Each block says what it does.
 
 The demo password for every account is `MARGIN_SEED_ADMIN_PASSWORD` in `deploy\local\.env` (never written here).
+The three administrator accounts also need a code from an authenticator app (see 1.5a).
 Accounts: `admin@margin.test`, `university-admin@margin.test`, `department-admin@margin.test`, `lecturer@margin.test`, `teaching-assistant@margin.test`, `student@margin.test` (plus `student2@` and `other-admin@ / other-lecturer@ / other-student@margin.test` in a second university, used by the security tests).
 
 ---
@@ -48,6 +49,15 @@ Select-String -Path .env -Pattern '^TUNNEL_HOST='
 ```
 Open `https://<that host>` in the browser. The web app only runs over HTTPS, so use this address even on this PC (http://localhost:8088 serves the API for tests, but the app screen stays on loading there).
 
+### 1.5a Set up the administrators' authenticator app (once, before demo day)
+Open the site, sign in as `admin@margin.test`, scan the QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, Authy), type the 6-digit code and save the recovery codes. Repeat for `university-admin@` and `department-admin@margin.test`. This is stored in the database, so it survives restarts, re-seeding and new tunnel addresses. `.\stop.ps1 -DeleteData` erases it.
+
+If you lose the phone entry and the recovery codes, reset that account and set it up again:
+
+```powershell
+docker compose exec app php artisan margin:mfa-reset admin@margin.test
+```
+
 ### 1.6 (Optional) Check the live site through the tunnel and the firewall
 
 ```powershell
@@ -66,7 +76,7 @@ cd "C:\Users\hanaa\Desktop\uni\sems 7\security\MarginSecureLMS\frontend"
 ```powershell
 .\scripts\build_android.ps1 -Docker
 ```
-Builds the release APK inside Docker, pointed at the current tunnel address, and signs it with your keystore (it prints `SIGNING OK`). Needed every time the tunnel address changes, because the address is compiled into the app.
+An APK built before 5 December 2026 does not have the administrator setup screen, so build it again. Builds the release APK inside Docker, pointed at the current tunnel address, and signs it with your keystore (it prints `SIGNING OK`). Needed every time the tunnel address changes, because the address is compiled into the app.
 
 ### 1.8 Start the Android emulator
 
@@ -161,9 +171,42 @@ Adds the second university and its accounts back (`student2@`, `other-*@margin.t
 
 ---
 
+## 2b. Backups
+The stack makes an encrypted backup every day while it is running, into `OneDrive\MarginBackups` (`BACKUP_DIR` in `.env`). **Copy `BACKUP_PASSPHRASE` from `.env` to a password manager or your phone**: without it no backup can be opened. Run from `deploy\local`.
+
+Back up now:
+
+```powershell
+.backup.ps1
+```
+
+List the backups:
+
+```powershell
+.backup.ps1 -List
+```
+
+Test that the newest one restores (changes nothing; good to show in the demo):
+
+```powershell
+.backup.ps1 -Verify
+```
+
+Replace all current data with a backup (it asks you to type `RESTORE`; use a file name from the list), then start again:
+
+```powershell
+.backup.ps1 -Restore margin-YYYYMMDD-HHMMSS.tar.gpg
+```
+
+```powershell
+.\start.ps1
+```
+
+---
+
 ## 3. Tests
 
-### Backend tests (169)
+### Backend tests (176)
 Needs the PostgreSQL installed on Windows (service `postgresql-x64-18`) running. Docker is not needed.
 
 ```powershell
@@ -173,7 +216,7 @@ cd "C:\Users\hanaa\Desktop\uni\sems 7\security\MarginSecureLMS\backend"
 php artisan test -c phpunit.margin.xml
 ```
 
-### Flutter tests (32)
+### Flutter tests (35)
 
 ```powershell
 cd "C:\Users\hanaa\Desktop\uni\sems 7\security\MarginSecureLMS\frontend"
@@ -182,8 +225,8 @@ cd "C:\Users\hanaa\Desktop\uni\sems 7\security\MarginSecureLMS\frontend"
 flutter test
 ```
 
-### Full OWASP WSTG run (194 checks, about 181 pass, 13 info, 0 fail)
-Run it when nobody is using the demo. It deletes everything created during the run. Run from `deploy\local`.
+### Full OWASP WSTG run (195 checks, about 182 pass, 13 info, 0 fail)
+Run it when nobody is using the demo. It deletes everything created during the run. It sets the administrators' authenticator enrolment aside while it runs and puts it back at the end. It rewrites the result files in `docs\security-testing`. Run from `deploy\local`.
 
 ```powershell
 .\start.ps1 -LocalOnly
@@ -196,7 +239,15 @@ Also puts the app alone (without the firewall) on 127.0.0.1:8089, so the tests c
 ```powershell
 python ..\..\docs\security-testing\run_wstg.py
 ```
-To go back online afterwards (new address, so rebuild the APK):
+### Role test (95 checks, all pass)
+Signs in as all six roles and checks what each can and cannot do. Run it straight after the WSTG run above, or on its own after `.\start.ps1 -LocalOnly`.
+
+```powershell
+python ..\..\docs\security-testingole_test.py
+```
+
+### Go back online after testing
+New address, so rebuild the APK:
 
 ```powershell
 .\start.ps1

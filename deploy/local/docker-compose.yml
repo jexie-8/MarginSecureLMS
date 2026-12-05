@@ -162,6 +162,28 @@ services:
     environment: *app-environment
     command: ["php", "artisan", "schedule:work"]
 
+  # Encrypted copy of the database and uploaded files, once a day, to a folder
+  # outside Docker (BACKUP_DIR; start.ps1 points it at OneDrive). See backup.sh.
+  backup:
+    build:
+      context: .
+      dockerfile: backup.Dockerfile
+    image: margin-backup:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE}
+      APP_KEY: ${APP_KEY}
+    volumes:
+      - app-files:/files:ro
+      - db-ca:/run/margin-db-ca:ro
+      - type: bind
+        source: ${BACKUP_DIR:-./backups}
+        target: /backups
+
   waf:
     build:
       context: .

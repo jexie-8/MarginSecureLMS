@@ -14,9 +14,9 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * TOTP multi-factor authentication. Every role (students, lecturers, teaching
- * assistants and administrators) can enrol; once enrolled, both the browser and
- * the mobile login require the second factor.
+ * TOTP multi-factor authentication. Every role can enrol, and the three
+ * administrator roles must (RequireAdminMfa). Once enrolled, both the browser
+ * and the mobile login require the second factor.
  */
 class MfaController extends Controller
 {
@@ -47,6 +47,7 @@ class MfaController extends Controller
 
     public function disable(Request $request, AuditLogger $audit): JsonResponse
     {
+        abort_if($request->user()->requiresMfa(), 403, 'Administrator accounts must keep multi-factor authentication enabled.');
         $request->validate(['password' => ['required', 'current_password:sanctum']]);
         $request->user()->forceFill(['mfa_secret' => null, 'mfa_recovery_codes' => null, 'mfa_confirmed_at' => null])->save();
         $audit->record($request->user(), 'mfa.disabled', $request->user(), [], $request);

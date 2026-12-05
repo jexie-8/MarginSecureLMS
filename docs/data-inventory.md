@@ -1,6 +1,6 @@
 # Margin LMS: personal-data inventory
 
-**Date:** 2026-12-03. **Source:** the live schema of the local Docker deployment (`information_schema.columns` in `margin_db`), the models and controllers in `backend/app`, the scheduler in `backend/routes/console.php` and the privacy notice (`PrivacyController::notice`).
+**Date:** 2026-12-03, updated 2026-12-05 (backups, administrator MFA). **Source:** the live schema of the local Docker deployment (`information_schema.columns` in `margin_db`), the models and controllers in `backend/app`, the scheduler in `backend/routes/console.php` and the privacy notice (`PrivacyController::notice`).
 **Purpose:** ASVS V14 (data protection) and the GDPR principles in section 1.3 of the report: record what personal data the LMS holds, why, who can see it, how long it is kept and how it is protected. GDPR guides the design; full legal compliance is not claimed.
 
 ## 1. What is collected, and what is not
@@ -15,9 +15,9 @@ Access is enforced twice: by Laravel policies and by PostgreSQL Row-Level Securi
 
 | Data | Where (table / store) | Data subject | Purpose | Who can see it | Kept for | Protection |
 |---|---|---|---|---|---|---|
-| Name, email, role, university, department, account status | `users` | Every user | Account, sign-in, tenant and role scoping | The user; administrators within their scope; course staff see names and emails of their students | While the account exists. Accounts are suspended (`account_status`) rather than deleted; removal on request (section 4) | Tenant scoping (RLS); mass-assignment guards; changes audited with old and new values |
+| Name, email, role, university, department, account status | `users` | Every user | Account, sign-in, tenant and role scoping | The user; administrators within their scope; course staff see names and emails of their students | While the account exists. Accounts are suspended (`account_status`) rather than deleted; removal on request (section 5) | Tenant scoping (RLS); mass-assignment guards; changes audited with old and new values |
 | Password | `users.password` | Every user | Authentication | Nobody (hash only) | While the account exists | bcrypt hash; never returned by the API (`#[Hidden]`); breach-list check on change |
-| MFA secret and recovery codes | `users.mfa_secret`, `mfa_recovery_codes` | Users who enrol | Second factor | Nobody (never returned) | Until MFA is turned off | Encrypted with `APP_KEY` (`encrypted` cast); hidden from the API |
+| MFA secret and recovery codes | `users.mfa_secret`, `mfa_recovery_codes` | Users who enrol | Second factor | Nobody (never returned) | Until MFA is turned off (administrators cannot turn it off) or reset by the operator | Encrypted with `APP_KEY` (`encrypted` cast); hidden from the API |
 | Last sign-in time | `users.last_login_at` | Every user | Security monitoring | The user (export); platform administrators | While the account exists | Same as the account |
 | Profile photo | private disk `avatars/{id}/`; `users.avatar_path` | Users who upload one | Recognition in course lists | Signed-in users who share a course or scope | Replaced on re-upload (old file deleted); while the account exists | Image type and size checks; ClamAV scan; private disk served only through an authorised route |
 | Enrolments | `enrollments` | Students | Course membership | The student; course staff; administrators of the course's department or university | While the account exists | RLS; imports checked against tenant (V-12) and audited |
@@ -43,17 +43,22 @@ Access is enforced twice: by Laravel policies and by PostgreSQL Row-Level Securi
 | Cloudflare (quick tunnel) | All HTTPS traffic between users and the LMS | Public access without opening inbound ports | TLS ends at Cloudflare's edge, so Cloudflare can see request contents. Acceptable for a demonstration; a real deployment would terminate TLS on infrastructure the institution controls (R017, R025). |
 | Resend (email API) | Recipient address, reset link, announcement mail | Sending email (outbound SMTP is blocked on the host network) | In the demonstration all mail is redirected to one owner-controlled inbox (`MAIL_ALWAYS_TO`), so no real user's address is sent (R019). |
 | Have I Been Pwned (range API) | The first 5 characters of the SHA-1 hash of a new password | Rejecting breached passwords | The password and the full hash never leave the system (k-anonymity). Can be switched off in system settings. |
+| Microsoft OneDrive | Encrypted backup files (database, uploaded files, application key) | Recovery if the host is lost | Encrypted with AES-256 before they leave the backup service; the passphrase is not stored in OneDrive. The 14 newest files are kept |
 
-No other third party receives personal data. Dependabot and GitHub Actions see source code only, never production data.
+No other third party receives personal data in readable form. Dependabot and GitHub Actions see source code only, never production data.
 
-## 4. Rights and requests
+## 4. Backups
+
+One encrypted backup is written whenever the newest is 24 hours old while the stack runs, and the 14 newest are kept. Data deleted from the live system therefore remains in older backups until 14 newer ones have replaced them.
+
+## 5. Rights and requests
 
 - **Access and portability:** every user can download their data as JSON from the Profile page (`POST /profile/export`).
 - **Correction:** users edit their own name and photo; administrators correct the other account fields within their scope, and every change is audited.
 - **Erasure and objection:** by request to the privacy contact shown in the notice (`PRIVACY_CONTACT_EMAIL`). There is no self-service account deletion: grades and the audit log must stay intact for academic and security accountability, so a platform administrator handles each request, suspending the account and removing data that does not have to be kept.
 - **Transparency:** the privacy notice (`GET /privacy-notice`) lists what is collected, why, who can see it and how long it is kept, and links to the export.
 
-## 5. Known limits
+## 6. Known limits
 
 - Account, course and academic data have no automatic end date. They are kept while the account or course exists, and suspended accounts are not deleted automatically. A real deployment would need an institutional retention schedule, for example removing records some years after a student leaves.
 - Encryption at rest relies on the host's BitLocker full-disk encryption (R009). Only the MFA secret and recovery codes are encrypted inside the database.
