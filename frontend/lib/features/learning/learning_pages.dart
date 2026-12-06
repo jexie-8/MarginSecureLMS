@@ -137,14 +137,22 @@ class _LearningToolPageState extends State<LearningToolPage> {
   }
 
   Future<void> pickAndUpload(String kind) async {
+    try {
+      await _pickAndUpload(kind);
+    } catch (e) {
+      // Without this, a picker or server error left the button doing nothing.
+      if (mounted) showFailure(context, e);
+    }
+  }
+
+  Future<void> _pickAndUpload(String kind) async {
+    // FileType.custom requires a list of extensions; imports take CSV only.
     final selected = await FilePicker.platform.pickFiles(
       withData: true,
-      type: kind == 'avatar' ? FileType.image : FileType.custom,
-      allowedExtensions: kind == 'csv'
-          ? ['csv']
-          : kind == 'material'
+      type: FileType.custom,
+      allowedExtensions: kind == 'material'
           ? ['pdf', 'doc', 'docx', 'txt', 'csv', 'xlsx', 'zip', 'png', 'jpg']
-          : null,
+          : ['csv'],
     );
     if (selected == null || selected.files.single.bytes == null || !mounted)
       return;
@@ -174,11 +182,37 @@ class _LearningToolPageState extends State<LearningToolPage> {
         '${AppConfig.apiPrefix}/$endpoint',
         files: [UploadPart('file', file.name, file.bytes!)],
       );
-      if (mounted)
-        showSuccess(
-          context,
-          (json as Map)['message']?.toString() ?? 'Import complete.',
+      if (!mounted) return;
+      final result = json as Map;
+      final message = result['message']?.toString() ?? 'Import complete.';
+      final errors = (result['errors'] as List? ?? const []);
+      if (errors.isEmpty) {
+        showSuccess(context, message);
+      } else {
+        // Rows the server skipped, e.g. an unknown course code or a student
+        // from another university: show them instead of a bare count.
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(message),
+            content: SizedBox(
+              width: 520,
+              child: SingleChildScrollView(
+                child: Text(
+                  '${errors.length} row${errors.length == 1 ? ' was' : 's were'} skipped:\n\n'
+                  '${errors.map((e) => '• $e').join('\n')}',
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Close'),
+              ),
+            ],
+          ),
         );
+      }
     }
   }
 
@@ -289,7 +323,7 @@ class _LearningToolPageState extends State<LearningToolPage> {
           const Padding(
             padding: EdgeInsets.only(top: 8),
             child: Text(
-              'University administrators can add calendar events through the API; assignment deadlines are included automatically.',
+              'Use Add event to post an event for your university or a course. Assignment deadlines appear here automatically.',
             ),
           ),
       ],
@@ -1153,6 +1187,8 @@ class _AnnouncementDialogState extends State<_AnnouncementDialog> {
           ),
           const SizedBox(height: 12),
           TextField(
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.newline,
             controller: body,
             onChanged: (_) => setState(() {}),
             minLines: 4,
@@ -1266,7 +1302,11 @@ class _AttendanceSessionDialog extends StatefulWidget {
 class _AttendanceSessionDialogState extends State<_AttendanceSessionDialog> {
   int? courseId;
   final title = TextEditingController();
-  final held = TextEditingController();
+  // Starts filled with the current hour: most sessions are recorded on the
+  // day of the class.
+  final held = TextEditingController(
+    text: DateFormat('yyyy-MM-dd HH:00').format(DateTime.now()),
+  );
   @override
   void dispose() {
     title.dispose();
@@ -1287,13 +1327,24 @@ class _AttendanceSessionDialogState extends State<_AttendanceSessionDialog> {
         TextField(
           controller: title,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(labelText: 'Title'),
+          decoration: const InputDecoration(
+            labelText: 'Title',
+            helperText: 'For example: Week 5 lecture',
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: held,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(labelText: 'Held at'),
+          decoration: InputDecoration(
+            labelText: 'Class date and time',
+            helperText: 'When the class took place, e.g. 2026-11-30 09:00',
+            errorText:
+                held.text.trim().isNotEmpty &&
+                    DateTime.tryParse(held.text.trim()) == null
+                ? 'Use the format 2026-11-30 09:00'
+                : null,
+          ),
         ),
       ],
     ),
@@ -1306,12 +1357,14 @@ class _AttendanceSessionDialogState extends State<_AttendanceSessionDialog> {
         onPressed:
             courseId == null ||
                 title.text.trim().isEmpty ||
-                DateTime.tryParse(held.text) == null
+                DateTime.tryParse(held.text.trim()) == null
             ? null
             : () => Navigator.pop(context, {
                 'course_id': courseId,
                 'title': title.text.trim(),
-                'held_at': DateTime.parse(held.text).toUtc().toIso8601String(),
+                'held_at': DateTime.parse(
+                  held.text.trim(),
+                ).toUtc().toIso8601String(),
               }),
         child: const Text('Create'),
       ),

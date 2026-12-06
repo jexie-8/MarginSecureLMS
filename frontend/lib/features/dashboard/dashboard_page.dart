@@ -6,9 +6,14 @@ import 'package:provider/provider.dart';
 import '../../core/app_config.dart';
 import '../../core/auth/session_controller.dart';
 import '../../core/errors/app_exception.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/network/api_client.dart';
 import '../../shared/app_widgets.dart';
 import '../../shared/formatting.dart';
+
+/// Fourth accent for the stat cards, alongside the theme's blue, teal,
+/// green and amber.
+const _violet = Color(0xFF6A4FB3);
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -83,19 +88,23 @@ class _DashboardPageState extends State<DashboardPage> {
           children: [
             LayoutBuilder(
               builder: (context, constraints) {
-                final count = constraints.maxWidth >= 1050
+                final count = constraints.maxWidth >= 900
                     ? 4
-                    : constraints.maxWidth >= 560
+                    : constraints.maxWidth >= 520
                     ? 2
                     : 1;
                 final stats = _stats(user.role, data);
-                return GridView.count(
-                  crossAxisCount: count,
+                // A fixed height keeps the cards compact at every width
+                // (an aspect ratio made them very tall in two columns).
+                return GridView(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: count == 1 ? 3.5 : 2.2,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: count,
+                    mainAxisSpacing: 16,
+                    crossAxisSpacing: 16,
+                    mainAxisExtent: 172,
+                  ),
                   children: stats,
                 );
               },
@@ -149,12 +158,14 @@ class _DashboardPageState extends State<DashboardPage> {
       return [
         StatCard(
           label: 'Users',
+          accent: AppColors.blue,
           value: data.total('users'),
           icon: Icons.people_outline,
           note: 'University accounts',
         ),
         StatCard(
           label: 'Courses',
+          accent: AppColors.teal,
           value: data.total('courses'),
           icon: Icons.menu_book_outlined,
           note: 'Academic catalog',
@@ -162,12 +173,14 @@ class _DashboardPageState extends State<DashboardPage> {
         if (role == 'platform_admin') ...[
           StatCard(
             label: 'Universities',
+            accent: _violet,
             value: data.total('universities'),
             icon: Icons.account_balance_outlined,
             note: 'Institutions on the platform',
           ),
           StatCard(
             label: 'Recent events',
+            accent: AppColors.warning,
             value: data.items('audit-logs').length.toString(),
             icon: Icons.shield_outlined,
             note: 'Latest audit entries',
@@ -175,6 +188,7 @@ class _DashboardPageState extends State<DashboardPage> {
         ] else
           StatCard(
             label: 'Enrollments',
+            accent: AppColors.success,
             value: data.total('enrollments'),
             icon: Icons.how_to_reg_outlined,
             note: 'Student placements',
@@ -184,24 +198,28 @@ class _DashboardPageState extends State<DashboardPage> {
       return [
         StatCard(
           label: 'Courses',
+          accent: AppColors.teal,
           value: data.total('courses'),
           icon: Icons.menu_book_outlined,
           note: 'Assigned courses',
         ),
         StatCard(
           label: 'Assignments',
+          accent: _violet,
           value: data.total('assignments'),
           icon: Icons.assignment_outlined,
           note: 'Coursework',
         ),
         StatCard(
           label: 'Submissions',
+          accent: AppColors.success,
           value: data.total('submissions'),
           icon: Icons.inventory_2_outlined,
           note: 'Student attempts',
         ),
         StatCard(
           label: 'To review',
+          accent: AppColors.warning,
           value: data
               .items('submissions')
               .where((item) => item['grade'] == null)
@@ -214,24 +232,28 @@ class _DashboardPageState extends State<DashboardPage> {
     return [
       StatCard(
         label: 'My courses',
+        accent: AppColors.teal,
         value: data.total('courses'),
         icon: Icons.menu_book_outlined,
         note: 'Current enrollment',
       ),
       StatCard(
         label: 'Assignments',
+        accent: _violet,
         value: data.total('assignments'),
         icon: Icons.assignment_outlined,
         note: 'Published coursework',
       ),
       StatCard(
         label: 'Grades',
+        accent: AppColors.success,
         value: data.total('grades'),
         icon: Icons.bar_chart_outlined,
         note: 'Published results',
       ),
       StatCard(
         label: 'Due soon',
+        accent: AppColors.warning,
         value: data.items('assignments').where(_dueSoon).length.toString(),
         icon: Icons.schedule_outlined,
         note: 'Next seven days',

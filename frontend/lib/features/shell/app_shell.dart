@@ -222,6 +222,9 @@ class _AppShellState extends State<AppShell> {
     final extended = canExpand && !_collapsed;
     return Scaffold(
       body: Row(
+        // Stretch, so a short page starts at the top: centred, its scroll
+        // view shrank to the content and sat in the middle of the window.
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ScrollableNavigationRail(
             contentHeight: 118 + (destinations.length * 56),

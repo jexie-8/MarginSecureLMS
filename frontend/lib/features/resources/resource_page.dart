@@ -439,6 +439,8 @@ class _ResourcePageState extends State<ResourcePage> {
                 ),
                 const SizedBox(height: 14),
                 TextField(
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
                   controller: feedback,
                   minLines: 4,
                   maxLines: 8,
@@ -450,6 +452,8 @@ class _ResourcePageState extends State<ResourcePage> {
                 if (published) ...[
                   const SizedBox(height: 14),
                   TextField(
+                    keyboardType: TextInputType.multiline,
+                    textInputAction: TextInputAction.newline,
                     controller: reason,
                     minLines: 2,
                     maxLines: 4,
@@ -1058,8 +1062,70 @@ class _ResourceEditorDialogState extends State<ResourceEditorDialog> {
     super.dispose();
   }
 
+  /// What is wrong with a field's current value, in words a user can act on,
+  /// or null. Checked before sending, so the server's refusals are rare.
+  String? _problem(ResourceField field) {
+    final dynamic value = controllers.containsKey(field.key)
+        ? controllers[field.key]!.text.trim()
+        : selected[field.key];
+    final empty =
+        value == null ||
+        (value is List && value.isEmpty) ||
+        value.toString().trim().isEmpty;
+    if (empty) return field.required ? '${field.label} is required.' : null;
+    final text = value.toString().trim();
+    switch (field.kind) {
+      case FieldKind.number:
+        final number = num.tryParse(text);
+        if (number == null) return 'Enter a number, for example 100.';
+        if (field.key == 'max_score' && number <= 0)
+          return 'The maximum score must be more than 0.';
+      case FieldKind.dateTime:
+        final date = DateTime.tryParse(text);
+        if (date == null) return 'Use the format 2026-11-30 17:00.';
+        if (field.key == 'due_at' &&
+            widget.existing == null &&
+            date.isBefore(DateTime.now()))
+          return 'The due date must be in the future.';
+      case FieldKind.rubric:
+        final lines = text
+            .split('\n')
+            .where((line) => line.trim().isNotEmpty)
+            .toList();
+        for (var i = 0; i < lines.length; i++) {
+          final line = lines[i].trim();
+          final colon = line.lastIndexOf(':');
+          final name = colon < 0 ? '' : line.substring(0, colon).trim();
+          final points = colon < 0
+              ? null
+              : num.tryParse(line.substring(colon + 1).trim());
+          if (name.isEmpty || points == null || points <= 0)
+            return 'Line ${i + 1} ("$line") needs a name and points above 0, '
+                'for example "Analysis: 40".';
+        }
+      default:
+        break;
+    }
+    return null;
+  }
+
   Future<void> _save() async {
-    if (!formKey.currentState!.validate() || saving) return;
+    if (saving) return;
+    formKey.currentState!.validate();
+    final problems = [
+      for (final field in _fields)
+        if (_problem(field) case final message?) (field.label, message),
+    ];
+    if (problems.isNotEmpty) {
+      // Shown above the fields, so it is visible however far the form is
+      // scrolled; the fields themselves are marked in red.
+      setState(
+        () => formError = problems.length == 1
+            ? '${problems.first.$1}: ${problems.first.$2}'
+            : 'Please fix: ${problems.map((p) => p.$1).join(', ')}.',
+      );
+      return;
+    }
     final data = <String, dynamic>{};
     for (final field in _fields) {
       dynamic value;
@@ -1081,12 +1147,12 @@ class _ResourceEditorDialogState extends State<ResourceEditorDialog> {
             .split('\n')
             .where((line) => line.trim().isNotEmpty)
             .map((line) {
-              final parts = line.split(':');
+              // Split at the last colon, as _problem does, so a name may
+              // itself contain one ("Part 2: Analysis: 40").
+              final colon = line.lastIndexOf(':');
               return {
-                'name': parts.first.trim(),
-                'points': parts.length > 1
-                    ? num.tryParse(parts.sublist(1).join(':').trim()) ?? 0
-                    : 0,
+                'name': line.substring(0, colon).trim(),
+                'points': num.parse(line.substring(colon + 1).trim()),
               };
             })
             .toList();
@@ -1145,36 +1211,58 @@ class _ResourceEditorDialogState extends State<ResourceEditorDialog> {
               )
             : Form(
                 key: formKey,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (formError != null) ...[
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.errorContainer,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            formError!,
-                            style: TextStyle(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (formError != null) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.errorContainer,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.error_outline,
                               color: Theme.of(
                                 context,
                               ).colorScheme.onErrorContainer,
                             ),
-                          ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                formError!,
+                                style: TextStyle(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onErrorContainer,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 14),
-                      ],
-                      for (final field in _fields)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 14),
-                          child: _field(field),
-                        ),
+                      ),
+                      const SizedBox(height: 14),
                     ],
-                  ),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final field in _fields)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 14),
+                                child: _field(field),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
       ),
@@ -1198,10 +1286,7 @@ class _ResourceEditorDialogState extends State<ResourceEditorDialog> {
   );
 
   Widget _field(ResourceField field) {
-    String? validate(String? value) =>
-        field.required && (value == null || value.trim().isEmpty)
-        ? '${field.label} is required.'
-        : null;
+    String? validate(Object? _) => _problem(field);
     if (field.kind == FieldKind.choice) {
       var choices = field.choices;
       if (field.key == 'role') {
@@ -1246,9 +1331,7 @@ class _ResourceEditorDialogState extends State<ResourceEditorDialog> {
             )
             .toList(),
         onChanged: (value) => selected[field.key] = value,
-        validator: (value) => field.required && value == null
-            ? '${field.label} is required.'
-            : null,
+        validator: validate,
       );
     }
     if (field.kind == FieldKind.multiRelation) {
@@ -1280,25 +1363,27 @@ class _ResourceEditorDialogState extends State<ResourceEditorDialog> {
         ),
       );
     }
+    final multiline =
+        field.kind == FieldKind.multiline || field.kind == FieldKind.rubric;
     return TextFormField(
       controller: controllers[field.key],
       obscureText: field.kind == FieldKind.password,
-      keyboardType: field.kind == FieldKind.number
+      // Multi-line fields need the multiline keyboard type, or Enter submits
+      // the field instead of starting a new line.
+      keyboardType: multiline
+          ? TextInputType.multiline
+          : field.kind == FieldKind.number
           ? TextInputType.number
           : field.kind == FieldKind.email
           ? TextInputType.emailAddress
           : TextInputType.text,
-      minLines:
-          field.kind == FieldKind.multiline || field.kind == FieldKind.rubric
-          ? 4
-          : 1,
-      maxLines:
-          field.kind == FieldKind.multiline || field.kind == FieldKind.rubric
-          ? 8
-          : 1,
+      textInputAction: multiline ? TextInputAction.newline : null,
+      minLines: multiline ? 4 : 1,
+      maxLines: multiline ? 8 : 1,
       decoration: InputDecoration(
         labelText: field.label,
-        alignLabelWithHint: field.kind == FieldKind.multiline,
+        alignLabelWithHint: multiline,
+        errorMaxLines: 3,
         helperText: field.kind == FieldKind.dateTime
             ? 'Example: 2026-11-30 17:00'
             : field.kind == FieldKind.rubric

@@ -26,6 +26,8 @@ Future<bool> submitAssignmentWork(
         content: SizedBox(
           width: 520,
           child: TextField(
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.newline,
             controller: controller,
             minLines: 6,
             maxLines: 12,

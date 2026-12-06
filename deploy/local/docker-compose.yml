@@ -237,6 +237,11 @@ services:
       DB_USERNAME: postgres
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       MARGIN_SEED_ADMIN_PASSWORD: ${MARGIN_SEED_ADMIN_PASSWORD}
+    # The seeder writes the demo course material files to the same private
+    # file store the app serves them from.
+    volumes:
+      - app-files:/var/www/html/storage/app/private
+      - db-ca:/run/margin-db-ca:ro
     command: ["php", "artisan", "db:seed", "--force"]
 
 volumes:

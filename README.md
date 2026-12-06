@@ -55,7 +55,7 @@ The script creates `deploy\local\.env` with random secrets, builds, migrates, lo
 |---|---|---|
 | Backend (176 tests), needs a local PostgreSQL | `backend` | `php artisan test -c phpunit.margin.xml` |
 | Flutter (35 tests) | `frontend` | `flutter test` |
-| Security and role tests against the running stack | `deploy\local` | see [demo commands](DEMO-COMMANDS.md#3-tests) |
+| Security and role tests against the running stack | `deploy\local` | see [demo commands](COMMANDS.md#3-tests) |
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the dependency audit, backend tests, Flutter analysis and Flutter tests.
 
@@ -69,7 +69,7 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the dependency au
 | `docs/` | Report, presentation, risk register, ASVS checklist, data inventory, ERD |
 | `docs/security-testing/` | Vulnerability log, test harness, results and scan reports |
 
-More detail: [deployment](deploy/local/README.md) and [all demo commands](DEMO-COMMANDS.md).
+More detail: [deployment](deploy/local/README.md) and [all demo commands](COMMANDS.md).
 
 ## Limits
 
