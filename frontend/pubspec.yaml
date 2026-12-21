@@ -46,7 +46,7 @@ dependencies:
   web: ">=1.1.1 <1.1.2"
   file_picker: ^10.3.7
   flutter_secure_storage: ^10.3.4
-  path_provider: ^2.1.6
+  path_provider: ^2.1.7
   open_filex: ^5.0.0
   qr_flutter: ^4.1.0
 
