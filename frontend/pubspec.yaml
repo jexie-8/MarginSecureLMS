@@ -44,7 +44,7 @@ dependencies:
   # 1.1.2 needs Dart 3.13 (Flutter 3.50); the project and CI use Flutter
   # 3.44.7 (Dart 3.12). Raise this together with the Flutter version.
   web: ">=1.1.1 <1.1.2"
-  file_picker: ^10.3.7
+  file_picker: ^13.6.3
   flutter_secure_storage: ^10.3.4
   path_provider: ^2.1.6
   open_filex: ^5.0.0
