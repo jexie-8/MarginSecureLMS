@@ -1,4 +1,4 @@
-FROM composer:2.11.3 AS dependencies
+FROM composer:2.11.4 AS dependencies
 
 WORKDIR /app
 
